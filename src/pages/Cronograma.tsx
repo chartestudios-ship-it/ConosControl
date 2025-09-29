@@ -324,26 +324,37 @@ const Cronograma = () => {
 
   const calcularRelatorio = (): Relatorio => {
     const hoje = new Date();
-    const inicioSemana = new Date(hoje);
-    inicioSemana.setDate(hoje.getDate() - 7);
+    const inicioSemana = new Date();
+    inicioSemana.setDate(hoje.getDate() - 6); // Last 7 days including today
+
+    let totalTarefas = 0;
+    let tarefasConcluidas = 0;
+    const tempoTotal = 0; // This feature is not implemented
+    const categorias: Record<string, number> = {};
+
+    const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
+    const tarefasNormais = tarefas.filter(t => !t.recorrente);
+
+    for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
+      const dataAtualStr = format(d, 'yyyy-MM-dd');
+
+      const tarefasDoDia = [
+        ...tarefasNormais.filter(t => t.data === dataAtualStr),
+        ...tarefasRecorrentes
+      ];
+      
+      tarefasDoDia.forEach(t => {
+        totalTarefas++;
+        if (t.conclusoes.includes(dataAtualStr)) {
+          tarefasConcluidas++;
+        }
+        if (!categorias[t.categoria]) categorias[t.categoria] = 0;
+        categorias[t.categoria]++;
+      });
+    }
     
-    const tarefasSemana = tarefas.filter(tarefa => 
-      new Date(tarefa.data) >= inicioSemana && new Date(tarefa.data) <= hoje
-    );
-    
-    const totalTarefas = tarefasSemana.length;
-    const tarefasConcluidas = tarefasSemana.filter(t => t.conclusoes.length > 0).length;
     const tarefasPendentes = totalTarefas - tarefasConcluidas;
     const taxaConclusao = totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0;
-    const tempoTotal = tarefasSemana.reduce((acc, tarefa) => acc + (tarefa.tempoGasto || 0), 0);
-    
-    const categorias: Record<string, number> = {};
-    tarefasSemana.forEach(tarefa => {
-      if (!categorias[tarefa.categoria]) {
-        categorias[tarefa.categoria] = 0;
-      }
-      categorias[tarefa.categoria]++;
-    });
     
     return {
       periodo: 'Últimos 7 dias',
@@ -369,11 +380,27 @@ const Cronograma = () => {
     const relatorioData = calcularRelatorio();
 
     const hoje = new Date();
-    const inicioSemana = new Date(hoje);
-    inicioSemana.setDate(hoje.getDate() - 7);
-    const tarefasSemana = tarefas.filter(tarefa => 
-      new Date(tarefa.data) >= inicioSemana && new Date(tarefa.data) <= hoje
-    ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+    const inicioSemana = new Date();
+    inicioSemana.setDate(hoje.getDate() - 6);
+
+    const tarefasParaPDF: (Tarefa & { instanceDate: string })[] = [];
+    const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
+    const tarefasNormais = tarefas.filter(t => !t.recorrente);
+
+    for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
+      const dataAtualStr = format(d, 'yyyy-MM-dd');
+
+      const tarefasNormaisDoDia = tarefasNormais.filter(t => t.data === dataAtualStr);
+      tarefasNormaisDoDia.forEach(t => {
+        tarefasParaPDF.push({ ...t, instanceDate: dataAtualStr });
+      });
+
+      tarefasRecorrentes.forEach(t => {
+        tarefasParaPDF.push({ ...t, instanceDate: dataAtualStr });
+      });
+    }
+
+    tarefasParaPDF.sort((a, b) => new Date(a.instanceDate).getTime() - new Date(b.instanceDate).getTime());
 
     let y = 15;
     const pageHeight = doc.internal.pageSize.height;
@@ -419,12 +446,12 @@ const Cronograma = () => {
     }
     checkPageBreak();
 
-    if (tarefasSemana.length > 0) {
+    if (tarefasParaPDF.length > 0) {
       doc.setFontSize(14);
       doc.text('Detalhes das Tarefas', 14, y);
       y += 10;
       
-      tarefasSemana.forEach(tarefa => {
+      tarefasParaPDF.forEach(tarefa => {
         checkPageBreak(40);
         doc.setFontSize(12);
         doc.setFont(undefined, 'bold');
@@ -434,8 +461,8 @@ const Cronograma = () => {
         doc.setFontSize(10);
         doc.setFont(undefined, 'normal');
         
-        const dataFormatada = new Date(tarefa.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        const status = tarefa.conclusoes.length > 0 ? 'Concluída' : 'Pendente';
+        const dataFormatada = new Date(tarefa.instanceDate + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const status = tarefa.conclusoes.includes(tarefa.instanceDate) ? 'Concluída' : 'Pendente';
         
         doc.text(`Data: ${dataFormatada} às ${tarefa.hora}`, 16, y); y += 5;
         doc.text(`Status: ${status}`, 16, y); y += 5;
