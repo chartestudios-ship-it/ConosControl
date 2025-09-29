@@ -35,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
 
@@ -74,12 +75,11 @@ const Cronograma = () => {
     const saved = localStorage.getItem('tarefas');
     if (saved) {
       const parsed = JSON.parse(saved);
-      // Migration logic for old data structure
       return parsed.map((t: any) => ({
         ...t,
         recorrente: t.recorrente || false,
         conclusoes: t.conclusoes || (t.concluida ? [t.data] : []),
-        concluida: undefined, // remove old property
+        concluida: undefined,
       }));
     }
     return [];
@@ -115,6 +115,7 @@ const Cronograma = () => {
   
   const [editandoAnotacao, setEditandoAnotacao] = useState<string | null>(null);
   const [conteudoEditando, setConteudoEditando] = useState('');
+  const [tarefaEmEdicao, setTarefaEmEdicao] = useState<Tarefa | null>(null);
   
   const [categorias] = useState(['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer']);
   const [categoriasAnotacoes] = useState(['Geral', 'Ideias', 'Reuniões', 'Projetos', 'Metas']);
@@ -179,6 +180,14 @@ const Cronograma = () => {
       recorrente: false,
     });
     showSuccess('Tarefa adicionada com sucesso!');
+  };
+
+  const handleSalvarEdicao = () => {
+    if (!tarefaEmEdicao) return;
+
+    setTarefas(tarefas.map(t => t.id === tarefaEmEdicao.id ? tarefaEmEdicao : t));
+    setTarefaEmEdicao(null);
+    showSuccess('Tarefa atualizada com sucesso!');
   };
 
   const toggleConclusao = (id: string, data: string) => {
@@ -748,14 +757,24 @@ const Cronograma = () => {
                                         </div>
                                       </div>
                                     </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => removerTarefa(tarefa.id)}
-                                      className="ml-2 text-red-600 hover:text-red-800 hover:bg-red-50"
-                                    >
-                                      <X className="w-4 h-4" />
-                                    </Button>
+                                    <div className="flex items-center shrink-0 ml-2">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setTarefaEmEdicao({ ...tarefa })}
+                                        className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                      >
+                                        <Edit3 className="w-4 h-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => removerTarefa(tarefa.id)}
+                                        className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                      >
+                                        <X className="w-4 h-4" />
+                                      </Button>
+                                    </div>
                                   </div>
                                 ))}
                               </div>
@@ -1084,6 +1103,90 @@ const Cronograma = () => {
             </div>
           </TabsContent>
         </Tabs>
+
+        {tarefaEmEdicao && (
+          <Dialog open={!!tarefaEmEdicao} onOpenChange={(isOpen) => !isOpen && setTarefaEmEdicao(null)}>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Editar Tarefa</DialogTitle>
+                <DialogDescription>
+                  Faça alterações na sua tarefa aqui. Clique em salvar quando terminar.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="titulo-edicao">Título</Label>
+                  <Input
+                    id="titulo-edicao"
+                    value={tarefaEmEdicao.titulo}
+                    onChange={(e) => setTarefaEmEdicao({ ...tarefaEmEdicao, titulo: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="descricao-edicao">Descrição</Label>
+                  <Textarea
+                    id="descricao-edicao"
+                    value={tarefaEmEdicao.descricao}
+                    onChange={(e) => setTarefaEmEdicao({ ...tarefaEmEdicao, descricao: e.target.value })}
+                  />
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="recorrente-edicao"
+                    checked={tarefaEmEdicao.recorrente}
+                    onCheckedChange={(checked) => setTarefaEmEdicao({ ...tarefaEmEdicao, recorrente: checked })}
+                  />
+                  <Label htmlFor="recorrente-edicao">Tarefa Diária</Label>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {!tarefaEmEdicao.recorrente && (
+                    <Input
+                      type="date"
+                      value={tarefaEmEdicao.data}
+                      onChange={(e) => setTarefaEmEdicao({ ...tarefaEmEdicao, data: e.target.value })}
+                    />
+                  )}
+                  <Input
+                    type="time"
+                    value={tarefaEmEdicao.hora}
+                    onChange={(e) => setTarefaEmEdicao({ ...tarefaEmEdicao, hora: e.target.value })}
+                    className={tarefaEmEdicao.recorrente ? 'col-span-2' : ''}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Prioridade</Label>
+                  <Select
+                    value={tarefaEmEdicao.prioridade}
+                    onValueChange={(value) => setTarefaEmEdicao({ ...tarefaEmEdicao, prioridade: value as 'alta' | 'media' | 'baixa' })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="alta">Alta</SelectItem>
+                      <SelectItem value="media">Média</SelectItem>
+                      <SelectItem value="baixa">Baixa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Categoria</Label>
+                  <Select
+                    value={tarefaEmEdicao.categoria}
+                    onValueChange={(value) => setTarefaEmEdicao({ ...tarefaEmEdicao, categoria: value })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {categorias.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setTarefaEmEdicao(null)}>Cancelar</Button>
+                <Button onClick={handleSalvarEdicao}>Salvar Alterações</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
     </div>
   );
