@@ -272,7 +272,24 @@ const Cronograma = () => {
   const handleDownloadPDF = () => {
     const doc = new jsPDF();
     const relatorioData = calcularRelatorio();
+
+    const hoje = new Date();
+    const inicioSemana = new Date(hoje);
+    inicioSemana.setDate(hoje.getDate() - 7);
+    const tarefasSemana = tarefas.filter(tarefa => 
+      new Date(tarefa.data) >= inicioSemana && new Date(tarefa.data) <= hoje
+    ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime());
+
     let y = 15;
+    const pageHeight = doc.internal.pageSize.height;
+    const margin = 15;
+
+    const checkPageBreak = (spaceNeeded = 10) => {
+      if (y + spaceNeeded > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+      }
+    };
 
     doc.setFontSize(18);
     doc.text('Relatório de Produtividade', 105, y, { align: 'center' });
@@ -280,21 +297,18 @@ const Cronograma = () => {
     doc.setFontSize(12);
     doc.text(`Período: ${relatorioData.periodo}`, 105, y, { align: 'center' });
     y += 15;
+    checkPageBreak();
 
     doc.setFontSize(14);
     doc.text('Resumo', 14, y);
     y += 8;
     doc.setFontSize(11);
-    doc.text(`- Total de Tarefas: ${relatorioData.totalTarefas}`, 14, y);
-    y += 7;
-    doc.text(`- Tarefas Concluídas: ${relatorioData.tarefasConcluidas}`, 14, y);
-    y += 7;
-    doc.text(`- Tarefas Pendentes: ${relatorioData.tarefasPendentes}`, 14, y);
-    y += 7;
-    doc.text(`- Taxa de Conclusão: ${relatorioData.taxaConclusao}%`, 14, y);
-    y += 7;
-    doc.text(`- Tempo Total Investido: ${formatarTempo(relatorioData.tempoTotal)}`, 14, y);
-    y += 15;
+    doc.text(`- Total de Tarefas: ${relatorioData.totalTarefas}`, 14, y); y += 7;
+    doc.text(`- Tarefas Concluídas: ${relatorioData.tarefasConcluidas}`, 14, y); y += 7;
+    doc.text(`- Tarefas Pendentes: ${relatorioData.tarefasPendentes}`, 14, y); y += 7;
+    doc.text(`- Taxa de Conclusão: ${relatorioData.taxaConclusao}%`, 14, y); y += 7;
+    doc.text(`- Tempo Total Investido: ${formatarTempo(relatorioData.tempoTotal)}`, 14, y); y += 15;
+    checkPageBreak();
 
     if (Object.keys(relatorioData.categorias).length > 0) {
       doc.setFontSize(14);
@@ -302,13 +316,49 @@ const Cronograma = () => {
       y += 8;
       doc.setFontSize(11);
       Object.entries(relatorioData.categorias).forEach(([categoria, quantidade]) => {
+        checkPageBreak();
         doc.text(`- ${categoria}: ${quantidade} tarefa(s)`, 14, y);
         y += 7;
+      });
+      y += 8;
+    }
+    checkPageBreak();
+
+    if (tarefasSemana.length > 0) {
+      doc.setFontSize(14);
+      doc.text('Detalhes das Tarefas', 14, y);
+      y += 10;
+      
+      tarefasSemana.forEach(tarefa => {
+        checkPageBreak(40);
+        doc.setFontSize(12);
+        doc.setFont(undefined, 'bold');
+        doc.text(tarefa.titulo, 14, y);
+        y += 6;
+
+        doc.setFontSize(10);
+        doc.setFont(undefined, 'normal');
+        
+        const dataFormatada = new Date(tarefa.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        const status = tarefa.concluida ? 'Concluída' : 'Pendente';
+        
+        doc.text(`Data: ${dataFormatada} às ${tarefa.hora}`, 16, y); y += 5;
+        doc.text(`Status: ${status}`, 16, y); y += 5;
+        doc.text(`Prioridade: ${tarefa.prioridade.charAt(0).toUpperCase() + tarefa.prioridade.slice(1)}`, 16, y); y += 5;
+        doc.text(`Categoria: ${tarefa.categoria}`, 16, y); y += 5;
+        
+        if (tarefa.descricao) {
+          const splitDescription = doc.splitTextToSize(`Descrição: ${tarefa.descricao}`, 175);
+          doc.text(splitDescription, 16, y);
+          y += 5 * splitDescription.length;
+        }
+        
+        y += 6;
       });
     }
 
     doc.save('relatorio-produtividade.pdf');
-    showSuccess('Relatório em PDF gerado com sucesso!');
+    showSuccess('Relatório em PDF completo gerado com sucesso!');
   };
 
   return (
