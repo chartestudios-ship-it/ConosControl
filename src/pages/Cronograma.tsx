@@ -21,7 +21,8 @@ import {
   Trash2,
   Download,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Repeat
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
 
@@ -41,7 +44,8 @@ interface Tarefa {
   descricao: string;
   data: string;
   hora: string;
-  concluida: boolean;
+  recorrente: boolean;
+  conclusoes: string[]; // Array of date strings 'YYYY-MM-DD'
   prioridade: 'alta' | 'media' | 'baixa';
   categoria: string;
   tempoGasto?: number;
@@ -68,7 +72,17 @@ interface Relatorio {
 const Cronograma = () => {
   const [tarefas, setTarefas] = useState<Tarefa[]>(() => {
     const saved = localStorage.getItem('tarefas');
-    return saved ? JSON.parse(saved) : [];
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      // Migration logic for old data structure
+      return parsed.map((t: any) => ({
+        ...t,
+        recorrente: t.recorrente || false,
+        conclusoes: t.conclusoes || (t.concluida ? [t.data] : []),
+        concluida: undefined, // remove old property
+      }));
+    }
+    return [];
   });
   
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>(() => {
@@ -82,7 +96,8 @@ const Cronograma = () => {
     data: new Date().toISOString().split('T')[0],
     hora: '09:00',
     prioridade: 'media' as const,
-    categoria: 'Trabalho'
+    categoria: 'Trabalho',
+    recorrente: false,
   });
   
   const [novaAnotacao, setNovaAnotacao] = useState({
@@ -143,8 +158,14 @@ const Cronograma = () => {
 
     const tarefa: Tarefa = {
       id: Date.now().toString(),
-      ...novaTarefa,
-      concluida: false
+      titulo: novaTarefa.titulo,
+      descricao: novaTarefa.descricao,
+      data: novaTarefa.recorrente ? '' : novaTarefa.data,
+      hora: novaTarefa.hora,
+      prioridade: novaTarefa.prioridade,
+      categoria: novaTarefa.categoria,
+      recorrente: novaTarefa.recorrente,
+      conclusoes: [],
     };
 
     setTarefas([...tarefas, tarefa]);
@@ -154,17 +175,22 @@ const Cronograma = () => {
       data: new Date().toISOString().split('T')[0],
       hora: '09:00',
       prioridade: 'media',
-      categoria: 'Trabalho'
+      categoria: 'Trabalho',
+      recorrente: false,
     });
     showSuccess('Tarefa adicionada com sucesso!');
   };
 
-  const toggleConclusao = (id: string) => {
-    setTarefas(tarefas.map(tarefa =>
-      tarefa.id === id
-        ? { ...tarefa, concluida: !tarefa.concluida }
-        : tarefa
-    ));
+  const toggleConclusao = (id: string, data: string) => {
+    setTarefas(tarefas.map(tarefa => {
+      if (tarefa.id === id) {
+        const newConclusoes = tarefa.conclusoes.includes(data)
+          ? tarefa.conclusoes.filter(d => d !== data)
+          : [...tarefa.conclusoes, data];
+        return { ...tarefa, conclusoes: newConclusoes };
+      }
+      return tarefa;
+    }));
   };
 
   const removerTarefa = (id: string) => {
@@ -219,50 +245,60 @@ const Cronograma = () => {
     showSuccess('Anotação removida!');
   };
 
-  const filtrarTarefas = () => {
-    return tarefas.filter(tarefa => {
-      const correspondeStatus = filtro.status === 'todas' || 
-        (filtro.status === 'concluidas' && tarefa.concluida) || 
-        (filtro.status === 'pendentes' && !tarefa.concluida);
-      
+  const tarefasPorData = React.useMemo(() => {
+    const tarefasFiltradas = tarefas.filter(tarefa => {
       const correspondePrioridade = filtro.prioridade === 'todas' || tarefa.prioridade === filtro.prioridade;
       const correspondeCategoria = filtro.categoria === 'todas' || tarefa.categoria === filtro.categoria;
       const correspondeBusca = filtro.busca === '' || 
         tarefa.titulo.toLowerCase().includes(filtro.busca.toLowerCase()) || 
         tarefa.descricao.toLowerCase().includes(filtro.busca.toLowerCase());
       
-      return correspondeStatus && correspondePrioridade && correspondeCategoria && correspondeBusca;
+      return correspondePrioridade && correspondeCategoria && correspondeBusca;
     });
-  };
 
-  const tarefasFiltradas = filtrarTarefas();
+    const acc: Record<string, Tarefa[]> = {};
+    const datas: string[] = [];
 
-  const tarefasParaMostrar = tarefasFiltradas.filter(tarefa => {
-    if (viewMode === 'all') {
-      return true;
-    }
     if (viewMode === 'day') {
-      return tarefa.data === format(singleDate, 'yyyy-MM-dd');
+      datas.push(format(singleDate, 'yyyy-MM-dd'));
+    } else if (viewMode === 'range' && dateRange?.from && dateRange?.to) {
+      let current = new Date(dateRange.from);
+      while (current <= dateRange.to) {
+        datas.push(format(current, 'yyyy-MM-dd'));
+        current.setDate(current.getDate() + 1);
+      }
+    } else if (viewMode === 'all') {
+      tarefasFiltradas.forEach(t => {
+        if (!t.recorrente && !datas.includes(t.data)) {
+          datas.push(t.data);
+        }
+      });
+      if (datas.length === 0) datas.push(format(new Date(), 'yyyy-MM-dd'));
     }
-    if (viewMode === 'range') {
-      if (!dateRange?.from || !dateRange?.to) return false;
-      const from = format(dateRange.from, 'yyyy-MM-dd');
-      const to = format(dateRange.to, 'yyyy-MM-dd');
-      return tarefa.data >= from && tarefa.data <= to;
-    }
-    return false;
-  });
 
-  const tarefasPorData = tarefasParaMostrar.reduce((acc, tarefa) => {
-    const data = tarefa.data;
-    if (!acc[data]) {
-      acc[data] = [];
-    }
-    acc[data].push(tarefa);
+    const tarefasRecorrentes = tarefasFiltradas.filter(t => t.recorrente);
+
+    datas.sort().forEach(data => {
+      const tarefasDoDia = tarefasFiltradas.filter(t => !t.recorrente && t.data === data);
+      const todasAsTarefas = [...tarefasRecorrentes, ...tarefasDoDia];
+
+      const tarefasFiltradasPorStatus = todasAsTarefas.filter(tarefa => {
+        const isConcluida = tarefa.conclusoes.includes(data);
+        return filtro.status === 'todas' ||
+               (filtro.status === 'concluidas' && isConcluida) ||
+               (filtro.status === 'pendentes' && !isConcluida);
+      });
+
+      if (tarefasFiltradasPorStatus.length > 0) {
+        acc[data] = tarefasFiltradasPorStatus;
+      }
+    });
+
     return acc;
-  }, {} as Record<string, Tarefa[]>);
+  }, [tarefas, filtro, viewMode, singleDate, dateRange]);
 
   const datasOrdenadas = Object.keys(tarefasPorData).sort();
+  const totalTarefasEncontradas = datasOrdenadas.reduce((sum, data) => sum + tarefasPorData[data].length, 0);
 
   const calcularRelatorio = (): Relatorio => {
     const hoje = new Date();
@@ -274,7 +310,7 @@ const Cronograma = () => {
     );
     
     const totalTarefas = tarefasSemana.length;
-    const tarefasConcluidas = tarefasSemana.filter(t => t.concluida).length;
+    const tarefasConcluidas = tarefasSemana.filter(t => t.conclusoes.length > 0).length;
     const tarefasPendentes = totalTarefas - tarefasConcluidas;
     const taxaConclusao = totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0;
     const tempoTotal = tarefasSemana.reduce((acc, tarefa) => acc + (tarefa.tempoGasto || 0), 0);
@@ -386,7 +422,7 @@ const Cronograma = () => {
         doc.setFont(undefined, 'normal');
         
         const dataFormatada = new Date(tarefa.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        const status = tarefa.concluida ? 'Concluída' : 'Pendente';
+        const status = tarefa.conclusoes.length > 0 ? 'Concluída' : 'Pendente';
         
         doc.text(`Data: ${dataFormatada} às ${tarefa.hora}`, 16, y); y += 5;
         doc.text(`Status: ${status}`, 16, y); y += 5;
@@ -575,16 +611,27 @@ const Cronograma = () => {
                       value={novaTarefa.descricao}
                       onChange={(e) => setNovaTarefa({...novaTarefa, descricao: e.target.value})}
                     />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Input
-                        type="date"
-                        value={novaTarefa.data}
-                        onChange={(e) => setNovaTarefa({...novaTarefa, data: e.target.value})}
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        id="tarefa-diaria"
+                        checked={novaTarefa.recorrente}
+                        onCheckedChange={(checked) => setNovaTarefa({...novaTarefa, recorrente: checked})}
                       />
+                      <Label htmlFor="tarefa-diaria">Tarefa Diária</Label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      {!novaTarefa.recorrente && (
+                        <Input
+                          type="date"
+                          value={novaTarefa.data}
+                          onChange={(e) => setNovaTarefa({...novaTarefa, data: e.target.value})}
+                        />
+                      )}
                       <Input
                         type="time"
                         value={novaTarefa.hora}
                         onChange={(e) => setNovaTarefa({...novaTarefa, hora: e.target.value})}
+                        className={novaTarefa.recorrente ? 'col-span-2' : ''}
                       />
                     </div>
                     <Select
@@ -629,7 +676,7 @@ const Cronograma = () => {
                       Cronograma
                     </CardTitle>
                     <CardDescription>
-                      {tarefasParaMostrar.length} tarefa{tarefasParaMostrar.length !== 1 ? 's' : ''} encontrada{tarefasParaMostrar.length !== 1 ? 's' : ''}
+                      {totalTarefasEncontradas} tarefa{totalTarefasEncontradas !== 1 ? 's' : ''} encontrada{totalTarefasEncontradas !== 1 ? 's' : ''}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -641,74 +688,80 @@ const Cronograma = () => {
                       </div>
                     ) : (
                       <div className="space-y-6">
-                        {datasOrdenadas.map(data => (
-                          <div key={data} className="border-b pb-4 last:border-b-0">
-                            <h3 className="font-semibold text-lg mb-3 text-gray-900">
-                              {new Date(data + 'T00:00:00').toLocaleDateString('pt-BR', {
-                                weekday: 'long',
-                                day: 'numeric',
-                                month: 'long'
-                              })}
-                            </h3>
-                            <div className="space-y-3">
-                              {tarefasPorData[data].map(tarefa => (
-                                <div
-                                  key={tarefa.id}
-                                  className={`p-4 border rounded-lg flex items-start justify-between ${
-                                    tarefa.concluida ? 'bg-green-50 border-green-200' : 'bg-white'
-                                  }`}
-                                >
-                                  <div className="flex items-start gap-3 flex-1">
-                                    <button
-                                      onClick={() => toggleConclusao(tarefa.id)}
-                                      className={`p-1 rounded mt-1 ${
-                                        tarefa.concluida
-                                          ? 'text-green-600 bg-green-100'
-                                          : 'text-gray-400 hover:text-gray-600'
-                                      }`}
-                                    >
-                                      {tarefa.concluida ? (
-                                        <CheckSquare className="w-5 h-5" />
-                                      ) : (
-                                        <Square className="w-5 h-5" />
-                                      )}
-                                    </button>
-                                    <div className="flex-1 min-w-0">
-                                      <div className={`font-medium ${tarefa.concluida ? 'line-through text-gray-500' : 'text-gray-900'}`}>
-                                        {tarefa.titulo}
-                                      </div>
-                                      {tarefa.descricao && (
-                                        <div className="text-sm text-gray-600 mt-1">
-                                          {tarefa.descricao}
+                        {datasOrdenadas.map(data => {
+                          const isConcluida = (tarefa: Tarefa) => tarefa.conclusoes.includes(data);
+                          return (
+                            <div key={data} className="border-b pb-4 last:border-b-0">
+                              <h3 className="font-semibold text-lg mb-3 text-gray-900">
+                                {new Date(data + 'T00:00:00').toLocaleDateString('pt-BR', {
+                                  weekday: 'long',
+                                  day: 'numeric',
+                                  month: 'long'
+                                })}
+                              </h3>
+                              <div className="space-y-3">
+                                {tarefasPorData[data].map(tarefa => (
+                                  <div
+                                    key={tarefa.id}
+                                    className={`p-4 border rounded-lg flex items-start justify-between ${
+                                      isConcluida(tarefa) ? 'bg-green-50 border-green-200' : 'bg-white'
+                                    }`}
+                                  >
+                                    <div className="flex items-start gap-3 flex-1">
+                                      <button
+                                        onClick={() => toggleConclusao(tarefa.id, data)}
+                                        className={`p-1 rounded mt-1 ${
+                                          isConcluida(tarefa)
+                                            ? 'text-green-600 bg-green-100'
+                                            : 'text-gray-400 hover:text-gray-600'
+                                        }`}
+                                      >
+                                        {isConcluida(tarefa) ? (
+                                          <CheckSquare className="w-5 h-5" />
+                                        ) : (
+                                          <Square className="w-5 h-5" />
+                                        )}
+                                      </button>
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2">
+                                          {tarefa.recorrente && <Repeat className="w-4 h-4 text-blue-500" />}
+                                          <div className={`font-medium ${isConcluida(tarefa) ? 'line-through text-gray-500' : 'text-gray-900'}`}>
+                                            {tarefa.titulo}
+                                          </div>
                                         </div>
-                                      )}
-                                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                                        <div className="text-xs text-gray-500 flex items-center">
-                                          <Clock className="w-3 h-3 mr-1" />
-                                          {tarefa.hora}
+                                        {tarefa.descricao && (
+                                          <div className="text-sm text-gray-600 mt-1">
+                                            {tarefa.descricao}
+                                          </div>
+                                        )}
+                                        <div className="flex flex-wrap items-center gap-2 mt-2">
+                                          <div className="text-xs text-gray-500 flex items-center">
+                                            <Clock className="w-3 h-3 mr-1" />
+                                            {tarefa.hora}
+                                          </div>
+                                          <Badge className={getCorPrioridade(tarefa.prioridade)}>
+                                            {tarefa.prioridade}
+                                          </Badge>
+                                          <Badge variant="outline">
+                                            {tarefa.categoria}
+                                          </Badge>
                                         </div>
-                                        <Badge className={getCorPrioridade(tarefa.prioridade)}>
-                                          {tarefa.prioridade}
-                                        </Badge>
-                                        <Badge variant="outline">
-                                          {tarefa.categoria}
-                                        </Badge>
                                       </div>
                                     </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => removerTarefa(tarefa.id)}
+                                      className="ml-2 text-red-600 hover:text-red-800 hover:bg-red-50"
+                                    >
+                                      <X className="w-4 h-4" />
+                                    </Button>
                                   </div>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => removerTarefa(tarefa.id)}
-                                    className="ml-2 text-red-600 hover:text-red-800 hover:bg-red-50"
-                                  >
-                                    <X className="w-4 h-4" />
-                                  </Button>
-                                </div>
-                              ))}
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                        ))}
+                          )
+                        })}
                       </div>
                     )}
                   </CardContent>
