@@ -324,12 +324,14 @@ const Cronograma = () => {
 
   const calcularRelatorio = (): Relatorio => {
     const hoje = new Date();
+    hoje.setHours(23, 59, 59, 999);
     const inicioSemana = new Date();
-    inicioSemana.setDate(hoje.getDate() - 6); // Last 7 days including today
+    inicioSemana.setDate(hoje.getDate() - 6);
+    inicioSemana.setHours(0, 0, 0, 0);
 
     let totalTarefas = 0;
     let tarefasConcluidas = 0;
-    const tempoTotal = 0; // This feature is not implemented
+    const tempoTotal = 0;
     const categorias: Record<string, number> = {};
 
     const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
@@ -337,11 +339,22 @@ const Cronograma = () => {
 
     for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
       const dataAtualStr = format(d, 'yyyy-MM-dd');
+      const diaAtualInicio = new Date(d);
+      diaAtualInicio.setHours(0, 0, 0, 0);
 
-      const tarefasDoDia = [
-        ...tarefasNormais.filter(t => t.data === dataAtualStr),
-        ...tarefasRecorrentes
-      ];
+      const tarefasNormaisDoDia = tarefasNormais.filter(t => t.data === dataAtualStr);
+      
+      const tarefasRecorrentesDoDia = tarefasRecorrentes.filter(t => {
+        try {
+          const dataCriacao = new Date(parseInt(t.id));
+          dataCriacao.setHours(0, 0, 0, 0);
+          return diaAtualInicio >= dataCriacao;
+        } catch (e) {
+          return false;
+        }
+      });
+
+      const tarefasDoDia = [...tarefasNormaisDoDia, ...tarefasRecorrentesDoDia];
       
       tarefasDoDia.forEach(t => {
         totalTarefas++;
@@ -380,8 +393,10 @@ const Cronograma = () => {
     const relatorioData = calcularRelatorio();
 
     const hoje = new Date();
+    hoje.setHours(23, 59, 59, 999);
     const inicioSemana = new Date();
     inicioSemana.setDate(hoje.getDate() - 6);
+    inicioSemana.setHours(0, 0, 0, 0);
 
     const tarefasParaPDF: (Tarefa & { instanceDate: string })[] = [];
     const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
@@ -389,13 +404,24 @@ const Cronograma = () => {
 
     for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
       const dataAtualStr = format(d, 'yyyy-MM-dd');
+      const diaAtualInicio = new Date(d);
+      diaAtualInicio.setHours(0, 0, 0, 0);
 
       const tarefasNormaisDoDia = tarefasNormais.filter(t => t.data === dataAtualStr);
       tarefasNormaisDoDia.forEach(t => {
         tarefasParaPDF.push({ ...t, instanceDate: dataAtualStr });
       });
 
-      tarefasRecorrentes.forEach(t => {
+      const tarefasRecorrentesDoDia = tarefasRecorrentes.filter(t => {
+        try {
+          const dataCriacao = new Date(parseInt(t.id));
+          dataCriacao.setHours(0, 0, 0, 0);
+          return diaAtualInicio >= dataCriacao;
+        } catch (e) {
+          return false;
+        }
+      });
+      tarefasRecorrentesDoDia.forEach(t => {
         tarefasParaPDF.push({ ...t, instanceDate: dataAtualStr });
       });
     }
