@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
+import { DateRange } from 'react-day-picker';
 import { 
   Calendar, 
   Clock, 
@@ -29,8 +30,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
 
 interface Tarefa {
@@ -102,8 +104,12 @@ const Cronograma = () => {
   const [categorias] = useState(['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer']);
   const [categoriasAnotacoes] = useState(['Geral', 'Ideias', 'Reuniões', 'Projetos', 'Metas']);
 
-  const [isDayView, setIsDayView] = useState(false);
-  const [viewDate, setViewDate] = useState(new Date());
+  const [viewMode, setViewMode] = useState<'all' | 'day' | 'range'>('all');
+  const [singleDate, setSingleDate] = useState(new Date());
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: new Date(new Date().setDate(new Date().getDate() - 7)),
+    to: new Date(),
+  });
 
   useEffect(() => {
     localStorage.setItem('tarefas', JSON.stringify(tarefas));
@@ -114,7 +120,7 @@ const Cronograma = () => {
   }, [anotacoes]);
 
   const handlePrevDay = () => {
-    setViewDate(prevDate => {
+    setSingleDate(prevDate => {
         const newDate = new Date(prevDate);
         newDate.setDate(newDate.getDate() - 1);
         return newDate;
@@ -122,11 +128,11 @@ const Cronograma = () => {
   };
 
   const handleNextDay = () => {
-      setViewDate(prevDate => {
-          const newDate = new Date(prevDate);
-          newDate.setDate(newDate.getDate() + 1);
-          return newDate;
-      });
+    setSingleDate(prevDate => {
+        const newDate = new Date(prevDate);
+        newDate.setDate(newDate.getDate() + 1);
+        return newDate;
+    });
   };
 
   const adicionarTarefa = () => {
@@ -231,9 +237,21 @@ const Cronograma = () => {
 
   const tarefasFiltradas = filtrarTarefas();
 
-  const tarefasParaMostrar = isDayView
-    ? tarefasFiltradas.filter(tarefa => tarefa.data === format(viewDate, 'yyyy-MM-dd'))
-    : tarefasFiltradas;
+  const tarefasParaMostrar = tarefasFiltradas.filter(tarefa => {
+    if (viewMode === 'all') {
+      return true;
+    }
+    if (viewMode === 'day') {
+      return tarefa.data === format(singleDate, 'yyyy-MM-dd');
+    }
+    if (viewMode === 'range') {
+      if (!dateRange?.from || !dateRange?.to) return false;
+      const from = format(dateRange.from, 'yyyy-MM-dd');
+      const to = format(dateRange.to, 'yyyy-MM-dd');
+      return tarefa.data >= from && tarefa.data <= to;
+    }
+    return false;
+  });
 
   const tarefasPorData = tarefasParaMostrar.reduce((acc, tarefa) => {
     const data = tarefa.data;
@@ -400,21 +418,19 @@ const Cronograma = () => {
             style={{ maxWidth: '350px' }}
           />
           <p className="text-gray-600 mb-4">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
-          {isDayView ? (
-            <div className="flex items-center justify-center space-x-2">
-              <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>
-              <div className="flex items-center space-x-2">
-                <Calendar className="w-6 h-6 text-blue-600" />
-                <span className="text-lg font-semibold">{viewDate.toLocaleDateString('pt-BR')}</span>
-              </div>
-              <Button variant="ghost" size="icon" onClick={handleNextDay}><ChevronRight className="w-5 h-5" /></Button>
-            </div>
-          ) : (
+          <div className="flex items-center justify-center space-x-2 h-10">
+            {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>}
             <div className="flex items-center space-x-2">
               <Calendar className="w-6 h-6 text-blue-600" />
-              <span className="text-lg font-semibold">{new Date().toLocaleDateString('pt-BR')}</span>
+              <span className="text-lg font-semibold">
+                {viewMode === 'all' && 'Todas as Tarefas'}
+                {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}
+                {viewMode === 'range' && dateRange?.from && dateRange?.to && `${format(dateRange.from, 'dd/MM/yy')} - ${format(dateRange.to, 'dd/MM/yy')}`}
+                {viewMode === 'range' && (!dateRange?.from || !dateRange?.to) && 'Selecione um período'}
+              </span>
             </div>
-          )}
+            {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handleNextDay}><ChevronRight className="w-5 h-5" /></Button>}
+          </div>
         </div>
 
         <Tabs defaultValue="cronograma" className="w-full">
@@ -444,13 +460,52 @@ const Cronograma = () => {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2 pb-4 border-b">
-                      <Switch
-                        id="day-view-switch"
-                        checked={isDayView}
-                        onCheckedChange={setIsDayView}
-                      />
-                      <Label htmlFor="day-view-switch">Ver por dia</Label>
+                    <div className="space-y-2 pb-4 border-b">
+                      <label className="text-sm font-medium">Visualização</label>
+                      <Select value={viewMode} onValueChange={(value) => setViewMode(value as any)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Modo de Visualização" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Ver Todas</SelectItem>
+                          <SelectItem value="day">Ver por Dia</SelectItem>
+                          <SelectItem value="range">Ver por Período</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {viewMode === 'range' && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !dateRange && "text-muted-foreground"
+                              )}
+                            >
+                              <Calendar className="mr-2 h-4 w-4" />
+                              {dateRange?.from ? (
+                                dateRange.to ? (
+                                  <>
+                                    {format(dateRange.from, "dd/MM/yyyy")} - {format(dateRange.to, "dd/MM/yyyy")}
+                                  </>
+                                ) : (
+                                  format(dateRange.from, "dd/MM/yyyy")
+                                )
+                              ) : (
+                                <span>Selecione um período</span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <CalendarComponent
+                              mode="range"
+                              selected={dateRange}
+                              onSelect={setDateRange}
+                              initialFocus
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      )}
                     </div>
                     <Input
                       placeholder="Buscar tarefas..."
