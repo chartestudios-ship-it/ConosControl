@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
+import { format } from 'date-fns';
 import { 
   Calendar, 
   Clock, 
@@ -17,7 +18,9 @@ import {
   Save,
   X,
   Trash2,
-  Download
+  Download,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +29,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { showSuccess, showError } from '@/utils/toast';
 
 interface Tarefa {
@@ -97,6 +102,9 @@ const Cronograma = () => {
   const [categorias] = useState(['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer']);
   const [categoriasAnotacoes] = useState(['Geral', 'Ideias', 'Reuniões', 'Projetos', 'Metas']);
 
+  const [isDayView, setIsDayView] = useState(false);
+  const [viewDate, setViewDate] = useState(new Date());
+
   useEffect(() => {
     localStorage.setItem('tarefas', JSON.stringify(tarefas));
   }, [tarefas]);
@@ -104,6 +112,22 @@ const Cronograma = () => {
   useEffect(() => {
     localStorage.setItem('anotacoes', JSON.stringify(anotacoes));
   }, [anotacoes]);
+
+  const handlePrevDay = () => {
+    setViewDate(prevDate => {
+        const newDate = new Date(prevDate);
+        newDate.setDate(newDate.getDate() - 1);
+        return newDate;
+    });
+  };
+
+  const handleNextDay = () => {
+      setViewDate(prevDate => {
+          const newDate = new Date(prevDate);
+          newDate.setDate(newDate.getDate() + 1);
+          return newDate;
+      });
+  };
 
   const adicionarTarefa = () => {
     if (!novaTarefa.titulo.trim()) {
@@ -207,7 +231,11 @@ const Cronograma = () => {
 
   const tarefasFiltradas = filtrarTarefas();
 
-  const tarefasPorData = tarefasFiltradas.reduce((acc, tarefa) => {
+  const tarefasParaMostrar = isDayView
+    ? tarefasFiltradas.filter(tarefa => tarefa.data === format(viewDate, 'yyyy-MM-dd'))
+    : tarefasFiltradas;
+
+  const tarefasPorData = tarefasParaMostrar.reduce((acc, tarefa) => {
     const data = tarefa.data;
     if (!acc[data]) {
       acc[data] = [];
@@ -372,10 +400,21 @@ const Cronograma = () => {
             style={{ maxWidth: '350px' }}
           />
           <p className="text-gray-600 mb-4">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
-          <div className="flex items-center space-x-2">
-            <Calendar className="w-6 h-6 text-blue-600" />
-            <span className="text-lg font-semibold">{new Date().toLocaleDateString('pt-BR')}</span>
-          </div>
+          {isDayView ? (
+            <div className="flex items-center justify-center space-x-2">
+              <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>
+              <div className="flex items-center space-x-2">
+                <Calendar className="w-6 h-6 text-blue-600" />
+                <span className="text-lg font-semibold">{viewDate.toLocaleDateString('pt-BR')}</span>
+              </div>
+              <Button variant="ghost" size="icon" onClick={handleNextDay}><ChevronRight className="w-5 h-5" /></Button>
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
+              <Calendar className="w-6 h-6 text-blue-600" />
+              <span className="text-lg font-semibold">{new Date().toLocaleDateString('pt-BR')}</span>
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="cronograma" className="w-full">
@@ -405,11 +444,18 @@ const Cronograma = () => {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    <div className="flex items-center space-x-2 pb-4 border-b">
+                      <Switch
+                        id="day-view-switch"
+                        checked={isDayView}
+                        onCheckedChange={setIsDayView}
+                      />
+                      <Label htmlFor="day-view-switch">Ver por dia</Label>
+                    </div>
                     <Input
                       placeholder="Buscar tarefas..."
                       value={filtro.busca}
                       onChange={(e) => setFiltro({...filtro, busca: e.target.value})}
-                      className="mb-2"
                     />
                     <Select
                       value={filtro.status}
@@ -528,22 +574,22 @@ const Cronograma = () => {
                       Cronograma
                     </CardTitle>
                     <CardDescription>
-                      {tarefasFiltradas.length} tarefa{tarefasFiltradas.length !== 1 ? 's' : ''} encontrada{tarefasFiltradas.length !== 1 ? 's' : ''}
+                      {tarefasParaMostrar.length} tarefa{tarefasParaMostrar.length !== 1 ? 's' : ''} encontrada{tarefasParaMostrar.length !== 1 ? 's' : ''}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     {datasOrdenadas.length === 0 ? (
                       <div className="text-center py-8 text-gray-500">
                         <Calendar className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-                        <p>Nenhuma tarefa programada</p>
-                        <p className="text-sm">Adicione tarefas para ver seu cronograma</p>
+                        <p>Nenhuma tarefa para a data selecionada</p>
+                        <p className="text-sm">Adicione tarefas ou altere a data/filtros</p>
                       </div>
                     ) : (
                       <div className="space-y-6">
                         {datasOrdenadas.map(data => (
                           <div key={data} className="border-b pb-4 last:border-b-0">
                             <h3 className="font-semibold text-lg mb-3 text-gray-900">
-                              {new Date(data).toLocaleDateString('pt-BR', {
+                              {new Date(data + 'T00:00:00').toLocaleDateString('pt-BR', {
                                 weekday: 'long',
                                 day: 'numeric',
                                 month: 'long'
