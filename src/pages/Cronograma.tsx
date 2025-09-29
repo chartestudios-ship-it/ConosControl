@@ -35,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
@@ -69,6 +70,18 @@ interface Relatorio {
   tempoTotal: number;
   categorias: Record<string, number>;
 }
+
+const priorities = [
+  { value: 'alta' as const, label: 'Alta Prioridade', color: 'bg-red-500' },
+  { value: 'media' as const, label: 'Média Prioridade', color: 'bg-yellow-500' },
+  { value: 'baixa' as const, label: 'Baixa Prioridade', color: 'bg-green-500' },
+];
+
+const priorityConfig = {
+  alta: { label: 'Alta', color: 'bg-red-500', badge: 'bg-red-100 text-red-800 border-red-200' },
+  media: { label: 'Média', color: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
+  baixa: { label: 'Baixa', color: 'bg-green-500', badge: 'bg-green-100 text-green-800 border-green-200' },
+};
 
 const Cronograma = () => {
   const [tarefas, setTarefas] = useState<Tarefa[]>(() => {
@@ -344,15 +357,6 @@ const Cronograma = () => {
   };
 
   const relatorio = calcularRelatorio();
-
-  const getCorPrioridade = (prioridade: string) => {
-    switch (prioridade) {
-      case 'alta': return 'bg-red-100 text-red-800 border-red-200';
-      case 'media': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'baixa': return 'bg-green-100 text-green-800 border-green-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
 
   const formatarTempo = (minutos: number) => {
     const horas = Math.floor(minutos / 60);
@@ -643,19 +647,24 @@ const Cronograma = () => {
                         className={novaTarefa.recorrente ? 'col-span-2' : ''}
                       />
                     </div>
-                    <Select
-                      value={novaTarefa.prioridade}
-                      onValueChange={(value) => setNovaTarefa({...novaTarefa, prioridade: value as 'alta' | 'media' | 'baixa'})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Prioridade" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="alta">Alta Prioridade</SelectItem>
-                        <SelectItem value="media">Média Prioridade</SelectItem>
-                        <SelectItem value="baixa">Baixa Prioridade</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-2">
+                      <Label>Prioridade</Label>
+                      <RadioGroup
+                        value={novaTarefa.prioridade}
+                        onValueChange={(value) => setNovaTarefa({ ...novaTarefa, prioridade: value as 'alta' | 'media' | 'baixa' })}
+                        className="pt-2"
+                      >
+                        {priorities.map((p) => (
+                          <div key={p.value} className="flex items-center space-x-3">
+                            <RadioGroupItem value={p.value} id={`nova-${p.value}`} />
+                            <Label htmlFor={`nova-${p.value}`} className="flex items-center gap-2 font-normal cursor-pointer">
+                              <span className={`w-3 h-3 rounded-full ${p.color}`}></span>
+                              {p.label}
+                            </Label>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    </div>
                     <Select
                       value={novaTarefa.categoria}
                       onValueChange={(value) => setNovaTarefa({...novaTarefa, categoria: value})}
@@ -748,8 +757,9 @@ const Cronograma = () => {
                                             <Clock className="w-3 h-3 mr-1" />
                                             {tarefa.hora}
                                           </div>
-                                          <Badge className={getCorPrioridade(tarefa.prioridade)}>
-                                            {tarefa.prioridade}
+                                          <Badge className={priorityConfig[tarefa.prioridade].badge}>
+                                            <span className={`w-2 h-2 mr-1.5 rounded-full ${priorityConfig[tarefa.prioridade].color}`}></span>
+                                            {priorityConfig[tarefa.prioridade].label}
                                           </Badge>
                                           <Badge variant="outline">
                                             {tarefa.categoria}
@@ -1155,17 +1165,21 @@ const Cronograma = () => {
                 </div>
                 <div className="space-y-2">
                   <Label>Prioridade</Label>
-                  <Select
+                  <RadioGroup
                     value={tarefaEmEdicao.prioridade}
                     onValueChange={(value) => setTarefaEmEdicao({ ...tarefaEmEdicao, prioridade: value as 'alta' | 'media' | 'baixa' })}
+                    className="pt-2"
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="alta">Alta</SelectItem>
-                      <SelectItem value="media">Média</SelectItem>
-                      <SelectItem value="baixa">Baixa</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    {priorities.map((p) => (
+                      <div key={p.value} className="flex items-center space-x-3">
+                        <RadioGroupItem value={p.value} id={`edicao-${p.value}`} />
+                        <Label htmlFor={`edicao-${p.value}`} className="flex items-center gap-2 font-normal cursor-pointer">
+                          <span className={`w-3 h-3 rounded-full ${p.color}`}></span>
+                          {p.label}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
                 </div>
                 <div className="space-y-2">
                   <Label>Categoria</Label>
