@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import jsPDF from 'jspdf';
 import { 
   Calendar, 
   Clock, 
@@ -12,11 +13,11 @@ import {
   TrendingUp, 
   Target,
   Filter,
-  Search,
   Edit3,
   Save,
   X,
-  Trash2
+  Trash2,
+  Download
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -268,6 +269,48 @@ const Cronograma = () => {
     return horas > 0 ? `${horas}h ${mins}min` : `${mins}min`;
   };
 
+  const handleDownloadPDF = () => {
+    const doc = new jsPDF();
+    const relatorioData = calcularRelatorio();
+    let y = 15;
+
+    doc.setFontSize(18);
+    doc.text('Relatório de Produtividade', 105, y, { align: 'center' });
+    y += 10;
+    doc.setFontSize(12);
+    doc.text(`Período: ${relatorioData.periodo}`, 105, y, { align: 'center' });
+    y += 15;
+
+    doc.setFontSize(14);
+    doc.text('Resumo', 14, y);
+    y += 8;
+    doc.setFontSize(11);
+    doc.text(`- Total de Tarefas: ${relatorioData.totalTarefas}`, 14, y);
+    y += 7;
+    doc.text(`- Tarefas Concluídas: ${relatorioData.tarefasConcluidas}`, 14, y);
+    y += 7;
+    doc.text(`- Tarefas Pendentes: ${relatorioData.tarefasPendentes}`, 14, y);
+    y += 7;
+    doc.text(`- Taxa de Conclusão: ${relatorioData.taxaConclusao}%`, 14, y);
+    y += 7;
+    doc.text(`- Tempo Total Investido: ${formatarTempo(relatorioData.tempoTotal)}`, 14, y);
+    y += 15;
+
+    if (Object.keys(relatorioData.categorias).length > 0) {
+      doc.setFontSize(14);
+      doc.text('Distribuição por Categoria', 14, y);
+      y += 8;
+      doc.setFontSize(11);
+      Object.entries(relatorioData.categorias).forEach(([categoria, quantidade]) => {
+        doc.text(`- ${categoria}: ${quantidade} tarefa(s)`, 14, y);
+        y += 7;
+      });
+    }
+
+    doc.save('relatorio-produtividade.pdf');
+    showSuccess('Relatório em PDF gerado com sucesso!');
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
@@ -300,7 +343,65 @@ const Cronograma = () => {
 
           <TabsContent value="cronograma">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-1 space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Filter className="w-5 h-5" />
+                      Filtros
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Input
+                      placeholder="Buscar tarefas..."
+                      value={filtro.busca}
+                      onChange={(e) => setFiltro({...filtro, busca: e.target.value})}
+                      className="mb-2"
+                    />
+                    <Select
+                      value={filtro.status}
+                      onValueChange={(value) => setFiltro({...filtro, status: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todas">Todas</SelectItem>
+                        <SelectItem value="pendentes">Pendentes</SelectItem>
+                        <SelectItem value="concluidas">Concluídas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={filtro.prioridade}
+                      onValueChange={(value) => setFiltro({...filtro, prioridade: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Prioridade" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todas">Todas</SelectItem>
+                        <SelectItem value="alta">Alta</SelectItem>
+                        <SelectItem value="media">Média</SelectItem>
+                        <SelectItem value="baixa">Baixa</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={filtro.categoria}
+                      onValueChange={(value) => setFiltro({...filtro, categoria: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Categoria" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todas">Todas</SelectItem>
+                        {categorias.map(categoria => (
+                          <SelectItem key={categoria} value={categoria}>{categoria}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </CardContent>
+                </Card>
+
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -362,64 +463,6 @@ const Cronograma = () => {
                       <Plus className="w-4 h-4 mr-2" />
                       Adicionar Tarefa
                     </Button>
-                  </CardContent>
-                </Card>
-
-                <Card className="mt-6">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Filter className="w-5 h-5" />
-                      Filtros
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <Input
-                      placeholder="Buscar tarefas..."
-                      value={filtro.busca}
-                      onChange={(e) => setFiltro({...filtro, busca: e.target.value})}
-                      className="mb-2"
-                    />
-                    <Select
-                      value={filtro.status}
-                      onValueChange={(value) => setFiltro({...filtro, status: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todas">Todas</SelectItem>
-                        <SelectItem value="pendentes">Pendentes</SelectItem>
-                        <SelectItem value="concluidas">Concluídas</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={filtro.prioridade}
-                      onValueChange={(value) => setFiltro({...filtro, prioridade: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Prioridade" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todas">Todas</SelectItem>
-                        <SelectItem value="alta">Alta</SelectItem>
-                        <SelectItem value="media">Média</SelectItem>
-                        <SelectItem value="baixa">Baixa</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Select
-                      value={filtro.categoria}
-                      onValueChange={(value) => setFiltro({...filtro, categoria: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Categoria" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="todas">Todas</SelectItem>
-                        {categorias.map(categoria => (
-                          <SelectItem key={categoria} value={categoria}>{categoria}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </CardContent>
                 </Card>
               </div>
@@ -744,10 +787,16 @@ const Cronograma = () => {
               <div className="lg:col-span-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <BarChart3 className="w-5 h-5" />
-                      Detalhes do Relatório
-                    </CardTitle>
+                    <div className="flex justify-between items-center">
+                      <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="w-5 h-5" />
+                        Detalhes do Relatório
+                      </CardTitle>
+                      <Button onClick={handleDownloadPDF} size="sm" variant="outline">
+                        <Download className="w-4 h-4 mr-2" />
+                        Baixar PDF
+                      </Button>
+                    </div>
                     <CardDescription>Análise detalhada da sua produtividade</CardDescription>
                   </CardHeader>
                   <CardContent>
