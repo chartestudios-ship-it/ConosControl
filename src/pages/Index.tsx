@@ -1,6 +1,6 @@
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { Button } from "@/components/ui/button";
-import { Calendar, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Index = () => {
@@ -8,10 +8,12 @@ const Index = () => {
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="text-center max-w-2xl mx-auto p-6">
         <div className="mb-8">
-          <Calendar className="w-16 h-16 mx-auto mb-4 text-blue-600" />
-          <h1 className="text-4xl font-bold mb-4 text-gray-900">
-            Sistema de Cronograma
-          </h1>
+          <img
+            src="https://see.fontimg.com/api/rf5/RpjW3/OWFhODcwZjk1YThiNGI4N2FiMTk2NTljOTAxNzFhNmYudHRm/Q29ub3MgQ29udHJvbA/wolfalcon-regular.png?r=fs&h=65&w=1000&fg=165B90&bg=FFF5F5&tb=1&s=65"
+            alt="Conos Control Logo"
+            className="mx-auto mb-4 max-w-full h-auto"
+            style={{ maxWidth: '450px' }}
+          />
           <p className="text-xl text-gray-600 mb-8">
             Organize suas tarefas, aumente sua produtividade e alcance seus objetivos
           </p>

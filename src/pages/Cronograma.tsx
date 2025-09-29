@@ -366,7 +366,7 @@ const Cronograma = () => {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 md:mb-8">
           <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Cronograma 4.0 - Produtividade Avançada</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Conos Control</h1>
             <p className="text-gray-600">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
           </div>
           <div className="flex items-center space-x-2 mt-4 md:mt-0">
