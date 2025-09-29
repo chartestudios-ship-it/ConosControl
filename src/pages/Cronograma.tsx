@@ -366,7 +366,7 @@ const Cronograma = () => {
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col items-center justify-center text-center mb-6 md:mb-8">
           <img
-            src="https://see.fontimg.com/api/rf5/7Oq5w/OWVhN2FhZDk3MTlkNDE4OGIwNDgzMzVjZTRiODkyZjIudHRm/Q29ub3MgQ29udHJvbA/firehorndemo.png?r=fs&h=65&w=1000&fg=165B90&tb=1&s=65"
+            src="https://see.fontimg.com/api/rf5/7Oq5w/OWVhN2FhZDk3MTlkNDE4OGIwNDgzMzVjZTRiODkyZjIudHRm/Q29ub3MgQ29udHJvbA/firehorndemo.png?r=fs&h=65&w=1000&fg=165B90&bg=FFF5F5&tb=1&s=65"
             alt="Conos Controlo Logo"
             className="mx-auto mb-2 max-w-full h-auto"
             style={{ maxWidth: '350px' }}
