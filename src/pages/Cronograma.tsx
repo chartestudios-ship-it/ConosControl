@@ -364,12 +364,15 @@ const Cronograma = () => {
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 md:mb-8">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Conos Controlo</h1>
-            <p className="text-gray-600">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
-          </div>
-          <div className="flex items-center space-x-2 mt-4 md:mt-0">
+        <div className="flex flex-col items-center justify-center text-center mb-6 md:mb-8">
+          <img
+            src="https://see.fontimg.com/api/rf5/7Oq5w/OWVhN2FhZDk3MTlkNDE4OGIwNDgzMzVjZTRiODkyZjIudHRm/Q29ub3MgQ29udHJvbA/firehorndemo.png?r=fs&h=65&w=1000&fg=000000&tb=1&s=65"
+            alt="Conos Controlo Logo"
+            className="mx-auto mb-2 max-w-full h-auto"
+            style={{ maxWidth: '350px' }}
+          />
+          <p className="text-gray-600 mb-4">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
+          <div className="flex items-center space-x-2">
             <Calendar className="w-6 h-6 text-blue-600" />
             <span className="text-lg font-semibold">{new Date().toLocaleDateString('pt-BR')}</span>
           </div>
