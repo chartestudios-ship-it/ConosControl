@@ -140,6 +140,13 @@ const Cronograma = () => {
     to: new Date(),
   });
 
+  const [reportPeriod, setReportPeriod] = useState('7');
+  const [customReportDateRange, setCustomReportDateRange] = useState<DateRange | undefined>({
+    from: new Date(new Date().setDate(new Date().getDate() - 6)),
+    to: new Date(),
+  });
+  const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
+
   useEffect(() => {
     localStorage.setItem('tarefas', JSON.stringify(tarefas));
   }, [tarefas]);
@@ -322,12 +329,23 @@ const Cronograma = () => {
   const datasOrdenadas = Object.keys(tarefasPorData).sort();
   const totalTarefasEncontradas = datasOrdenadas.reduce((sum, data) => sum + tarefasPorData[data].length, 0);
 
-  const calcularRelatorio = (): Relatorio => {
-    const hoje = new Date();
-    hoje.setHours(23, 59, 59, 999);
-    const inicioSemana = new Date();
-    inicioSemana.setDate(hoje.getDate() - 6);
-    inicioSemana.setHours(0, 0, 0, 0);
+  const calcularRelatorio = (range: DateRange | undefined, currentReportPeriod: string): Relatorio => {
+    if (!range || !range.from || !range.to) {
+      return {
+        periodo: 'Nenhum período selecionado',
+        totalTarefas: 0,
+        tarefasConcluidas: 0,
+        tarefasPendentes: 0,
+        taxaConclusao: 0,
+        tempoTotal: 0,
+        categorias: {}
+      };
+    }
+
+    const inicioPeriodo = new Date(range.from);
+    inicioPeriodo.setHours(0, 0, 0, 0);
+    const fimPeriodo = new Date(range.to);
+    fimPeriodo.setHours(23, 59, 59, 999);
 
     let totalTarefas = 0;
     let tarefasConcluidas = 0;
@@ -337,7 +355,7 @@ const Cronograma = () => {
     const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
     const tarefasNormais = tarefas.filter(t => !t.recorrente);
 
-    for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
+    for (let d = new Date(inicioPeriodo); d <= fimPeriodo; d.setDate(d.getDate() + 1)) {
       const dataAtualStr = format(d, 'yyyy-MM-dd');
       const diaAtualInicio = new Date(d);
       diaAtualInicio.setHours(0, 0, 0, 0);
@@ -369,8 +387,15 @@ const Cronograma = () => {
     const tarefasPendentes = totalTarefas - tarefasConcluidas;
     const taxaConclusao = totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0;
     
+    let periodoStr;
+    if (currentReportPeriod === 'custom') {
+        periodoStr = `${format(inicioPeriodo, 'dd/MM/yy')} - ${format(fimPeriodo, 'dd/MM/yy')}`;
+    } else {
+        periodoStr = `Últimos ${currentReportPeriod} dias`;
+    }
+
     return {
-      periodo: 'Últimos 7 dias',
+      periodo: periodoStr,
       totalTarefas,
       tarefasConcluidas,
       tarefasPendentes,
@@ -380,7 +405,22 @@ const Cronograma = () => {
     };
   };
 
-  const relatorio = calcularRelatorio();
+  useEffect(() => {
+    let range: DateRange | undefined;
+    const hoje = new Date();
+    
+    if (reportPeriod === 'custom') {
+        range = customReportDateRange;
+    } else {
+        const dias = parseInt(reportPeriod);
+        range = {
+            from: new Date(new Date().setDate(hoje.getDate() - (dias - 1))),
+            to: hoje,
+        };
+    }
+    
+    setRelatorio(calcularRelatorio(range, reportPeriod));
+  }, [reportPeriod, customReportDateRange, tarefas]);
 
   const formatarTempo = (minutos: number) => {
     const horas = Math.floor(minutos / 60);
@@ -389,20 +429,37 @@ const Cronograma = () => {
   };
 
   const handleDownloadPDF = () => {
-    const doc = new jsPDF();
-    const relatorioData = calcularRelatorio();
-
+    let range: DateRange | undefined;
     const hoje = new Date();
-    hoje.setHours(23, 59, 59, 999);
-    const inicioSemana = new Date();
-    inicioSemana.setDate(hoje.getDate() - 6);
-    inicioSemana.setHours(0, 0, 0, 0);
+    
+    if (reportPeriod === 'custom') {
+        range = customReportDateRange;
+    } else {
+        const dias = parseInt(reportPeriod);
+        range = {
+            from: new Date(new Date().setDate(hoje.getDate() - (dias - 1))),
+            to: hoje,
+        };
+    }
+
+    if (!range || !range.from || !range.to) {
+        showError("Selecione um período válido para gerar o PDF.");
+        return;
+    }
+
+    const doc = new jsPDF();
+    const relatorioData = calcularRelatorio(range, reportPeriod);
+
+    const inicioPeriodo = new Date(range.from);
+    inicioPeriodo.setHours(0, 0, 0, 0);
+    const fimPeriodo = new Date(range.to);
+    fimPeriodo.setHours(23, 59, 59, 999);
 
     const tarefasParaPDF: (Tarefa & { instanceDate: string })[] = [];
     const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
     const tarefasNormais = tarefas.filter(t => !t.recorrente);
 
-    for (let d = new Date(inicioSemana); d <= hoje; d.setDate(d.getDate() + 1)) {
+    for (let d = new Date(inicioPeriodo); d <= fimPeriodo; d.setDate(d.getDate() + 1)) {
       const dataAtualStr = format(d, 'yyyy-MM-dd');
       const diaAtualInicio = new Date(d);
       diaAtualInicio.setHours(0, 0, 0, 0);
@@ -995,175 +1052,235 @@ const Cronograma = () => {
           </TabsContent>
 
           <TabsContent value="relatorios">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <TrendingUp className="w-5 h-5" />
-                      Resumo da Produtividade
-                    </CardTitle>
-                    <CardDescription>{relatorio.periodo}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-blue-50 p-4 rounded-lg">
-                        <div className="text-2xl font-bold text-blue-700">{relatorio.totalTarefas}</div>
-                        <div className="text-sm text-blue-600">Total de Tarefas</div>
-                      </div>
-                      <div className="bg-green-50 p-4 rounded-lg">
-                        <div className="text-2xl font-bold text-green-700">{relatorio.tarefasConcluidas}</div>
-                        <div className="text-sm text-green-600">Concluídas</div>
-                      </div>
-                      <div className="bg-yellow-50 p-4 rounded-lg">
-                        <div className="text-2xl font-bold text-yellow-700">{relatorio.tarefasPendentes}</div>
-                        <div className="text-sm text-yellow-600">Pendentes</div>
-                      </div>
-                      <div className="bg-purple-50 p-4 rounded-lg">
-                        <div className="text-2xl font-bold text-purple-700">{relatorio.taxaConclusao}%</div>
-                        <div className="text-sm text-purple-600">Taxa de Conclusão</div>
-                      </div>
-                    </div>
-                    
-                    <div className="bg-indigo-50 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-indigo-700">{formatarTempo(relatorio.tempoTotal)}</div>
-                      <div className="text-sm text-indigo-600">Tempo Total Investido</div>
-                    </div>
-                  </CardContent>
-                </Card>
-                
-                <Card className="mt-6">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Target className="w-5 h-5" />
-                      Metas de Produtividade
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <div className="flex justify-between mb-1">
-                          <span className="text-sm font-medium">Conclusão de Tarefas</span>
-                          <span className="text-sm font-medium">{relatorio.taxaConclusao}%</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div 
-                            className="bg-green-600 h-2 rounded-full" 
-                            style={{ width: `${relatorio.taxaConclusao}%` }}
-                          ></div>
-                        </div>
-                        <div className="text-xs text-gray-500 mt-1">Meta: 80%</div>
-                      </div>
-                      
-                      <div>
-                        <div className="flex justify-between mb-1">
-                          <span className="text-sm font-medium">Tempo Investido</span>
-                          <span className="text-sm font-medium">{formatarTempo(relatorio.tempoTotal)}</span>
-                        </div>
-                        <div className="w-full bg-gray-200 rounded-full h-2">
-                          <div 
-                            className="bg-blue-600 h-2 rounded-full" 
-                            style={{ width: `${Math.min(100, relatorio.tempoTotal / 600 * 100)}%` }}
-                          ></div>
-                        </div>
-                        <div className="text-xs text-gray-500 mt-1">Meta: 10h semanais</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-              
-              <div className="lg:col-span-2">
-                <Card>
-                  <CardHeader>
-                    <div className="flex justify-between items-center">
+            {!relatorio ? (
+              <div className="text-center py-8 text-gray-500">Carregando relatório...</div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-1 space-y-6">
+                  <Card>
+                    <CardHeader>
                       <CardTitle className="flex items-center gap-2">
-                        <BarChart3 className="w-5 h-5" />
-                        Detalhes do Relatório
+                        <Filter className="w-5 h-5" />
+                        Filtrar Período
                       </CardTitle>
-                      <Button onClick={handleDownloadPDF} size="sm" variant="outline">
-                        <Download className="w-4 h-4 mr-2" />
-                        Baixar PDF
-                      </Button>
-                    </div>
-                    <CardDescription>Análise detalhada da sua produtividade</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-lg font-semibold mb-3">Distribuição por Categoria</h3>
-                        <div className="space-y-3">
-                          {Object.entries(relatorio.categorias).map(([categoria, quantidade]) => (
-                            <div key={categoria}>
-                              <div className="flex justify-between mb-1">
-                                <span className="text-sm font-medium">{categoria}</span>
-                                <span className="text-sm text-gray-600">{quantidade} tarefas</span>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <Select value={reportPeriod} onValueChange={setReportPeriod}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o período" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="7">Últimos 7 dias</SelectItem>
+                          <SelectItem value="15">Últimos 15 dias</SelectItem>
+                          <SelectItem value="30">Últimos 30 dias</SelectItem>
+                          <SelectItem value="custom">Período customizado</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {reportPeriod === 'custom' && (
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant={"outline"}
+                              className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !customReportDateRange && "text-muted-foreground"
+                              )}
+                            >
+                              <Calendar className="mr-2 h-4 w-4" />
+                              {customReportDateRange?.from ? (
+                                customReportDateRange.to ? (
+                                  <>
+                                    {format(customReportDateRange.from, "dd/MM/yyyy")} - {format(customReportDateRange.to, "dd/MM/yyyy")}
+                                  </>
+                                ) : (
+                                  format(customReportDateRange.from, "dd/MM/yyyy")
+                                )
+                              ) : (
+                                <span>Selecione um período</span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0">
+                            <CalendarComponent
+                              mode="range"
+                              selected={customReportDateRange}
+                              onSelect={setCustomReportDateRange}
+                              initialFocus
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="w-5 h-5" />
+                        Resumo da Produtividade
+                      </CardTitle>
+                      <CardDescription>{relatorio.periodo}</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="bg-blue-50 p-4 rounded-lg">
+                          <div className="text-2xl font-bold text-blue-700">{relatorio.totalTarefas}</div>
+                          <div className="text-sm text-blue-600">Total de Tarefas</div>
+                        </div>
+                        <div className="bg-green-50 p-4 rounded-lg">
+                          <div className="text-2xl font-bold text-green-700">{relatorio.tarefasConcluidas}</div>
+                          <div className="text-sm text-green-600">Concluídas</div>
+                        </div>
+                        <div className="bg-yellow-50 p-4 rounded-lg">
+                          <div className="text-2xl font-bold text-yellow-700">{relatorio.tarefasPendentes}</div>
+                          <div className="text-sm text-yellow-600">Pendentes</div>
+                        </div>
+                        <div className="bg-purple-50 p-4 rounded-lg">
+                          <div className="text-2xl font-bold text-purple-700">{relatorio.taxaConclusao}%</div>
+                          <div className="text-sm text-purple-600">Taxa de Conclusão</div>
+                        </div>
+                      </div>
+                      
+                      <div className="bg-indigo-50 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-indigo-700">{formatarTempo(relatorio.tempoTotal)}</div>
+                        <div className="text-sm text-indigo-600">Tempo Total Investido</div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Target className="w-5 h-5" />
+                        Metas de Produtividade
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-sm font-medium">Conclusão de Tarefas</span>
+                            <span className="text-sm font-medium">{relatorio.taxaConclusao}%</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-green-600 h-2 rounded-full" 
+                              style={{ width: `${relatorio.taxaConclusao}%` }}
+                            ></div>
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">Meta: 80%</div>
+                        </div>
+                        
+                        <div>
+                          <div className="flex justify-between mb-1">
+                            <span className="text-sm font-medium">Tempo Investido</span>
+                            <span className="text-sm font-medium">{formatarTempo(relatorio.tempoTotal)}</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-blue-600 h-2 rounded-full" 
+                              style={{ width: `${Math.min(100, relatorio.tempoTotal / 600 * 100)}%` }}
+                            ></div>
+                          </div>
+                          <div className="text-xs text-gray-500 mt-1">Meta: 10h semanais</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                <div className="lg:col-span-2">
+                  <Card>
+                    <CardHeader>
+                      <div className="flex justify-between items-center">
+                        <CardTitle className="flex items-center gap-2">
+                          <BarChart3 className="w-5 h-5" />
+                          Detalhes do Relatório
+                        </CardTitle>
+                        <Button onClick={handleDownloadPDF} size="sm" variant="outline">
+                          <Download className="w-4 h-4 mr-2" />
+                          Baixar PDF
+                        </Button>
+                      </div>
+                      <CardDescription>Análise detalhada da sua produtividade</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-6">
+                        <div>
+                          <h3 className="text-lg font-semibold mb-3">Distribuição por Categoria</h3>
+                          <div className="space-y-3">
+                            {Object.entries(relatorio.categorias).length > 0 ? Object.entries(relatorio.categorias).map(([categoria, quantidade]) => (
+                              <div key={categoria}>
+                                <div className="flex justify-between mb-1">
+                                  <span className="text-sm font-medium">{categoria}</span>
+                                  <span className="text-sm text-gray-600">{quantidade} tarefas</span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2">
+                                  <div 
+                                    className="bg-blue-600 h-2 rounded-full" 
+                                    style={{ width: `${(quantidade / relatorio.totalTarefas) * 100}%` }}
+                                  ></div>
+                                </div>
                               </div>
-                              <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div 
-                                  className="bg-blue-600 h-2 rounded-full" 
-                                  style={{ width: `${(quantidade / relatorio.totalTarefas) * 100}%` }}
-                                ></div>
-                              </div>
+                            )) : <p className="text-sm text-gray-500">Nenhuma tarefa no período.</p>}
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <h3 className="text-lg font-semibold mb-3">Tendência de Conclusão</h3>
+                          <div className="bg-gray-50 p-4 rounded-lg">
+                            <div className="flex items-end justify-between h-24">
+                              {[65, 70, 75, 80, 78, 82, 85].map((percent, index) => (
+                                <div key={index} className="flex flex-col items-center">
+                                  <div 
+                                    className="w-8 bg-green-500 rounded-t"
+                                    style={{ height: `${percent}%` }}
+                                  ></div>
+                                  <span className="text-xs mt-2 text-gray-600">
+                                    {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][index]}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                      
-                      <div>
-                        <h3 className="text-lg font-semibold mb-3">Tendência de Conclusão</h3>
-                        <div className="bg-gray-50 p-4 rounded-lg">
-                          <div className="flex items-end justify-between h-24">
-                            {[65, 70, 75, 80, 78, 82, 85].map((percent, index) => (
-                              <div key={index} className="flex flex-col items-center">
-                                <div 
-                                  className="w-8 bg-green-500 rounded-t"
-                                  style={{ height: `${percent}%` }}
-                                ></div>
-                                <span className="text-xs mt-2 text-gray-600">
-                                  {['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'][index]}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                          <div className="mt-4 text-center text-sm text-gray-600">
-                            Tendência de conclusão nos últimos 7 dias
+                            <div className="mt-4 text-center text-sm text-gray-600">
+                              Tendência de conclusão no período selecionado (dado de exemplo)
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      
-                      <div>
-                        <h3 className="text-lg font-semibold mb-3">Insights de Produtividade</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <Card className="border-l-4 border-blue-500">
-                            <CardContent className="pt-4">
-                              <h4 className="font-medium">Foco nas Categorias</h4>
-                              <p className="text-sm text-gray-600 mt-1">
-                                {Object.keys(relatorio.categorias).length > 0 
-                                  ? `Você está mais ativo na categoria ${Object.entries(relatorio.categorias).sort((a, b) => b[1] - a[1])[0][0]}`
-                                  : 'Adicione tarefas para ver insights'}
-                              </p>
-                            </CardContent>
-                          </Card>
-                          <Card className="border-l-4 border-green-500">
-                            <CardContent className="pt-4">
-                              <h4 className="font-medium">Taxa de Conclusão</h4>
-                              <p className="text-sm text-gray-600 mt-1">
-                                {relatorio.taxaConclusao >= 80 
-                                  ? 'Excelente! Sua taxa de conclusão está acima de 80%'
-                                  : relatorio.taxaConclusao >= 60 
-                                    ? 'Boa taxa de conclusão. Continue assim!'
-                                    : 'Tente melhorar sua taxa de conclusão de tarefas'}
-                              </p>
-                            </CardContent>
-                          </Card>
+                        
+                        <div>
+                          <h3 className="text-lg font-semibold mb-3">Insights de Produtividade</h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Card className="border-l-4 border-blue-500">
+                              <CardContent className="pt-4">
+                                <h4 className="font-medium">Foco nas Categorias</h4>
+                                <p className="text-sm text-gray-600 mt-1">
+                                  {Object.keys(relatorio.categorias).length > 0 
+                                    ? `Você está mais ativo na categoria ${Object.entries(relatorio.categorias).sort((a, b) => b[1] - a[1])[0][0]}`
+                                    : 'Adicione tarefas para ver insights'}
+                                </p>
+                              </CardContent>
+                            </Card>
+                            <Card className="border-l-4 border-green-500">
+                              <CardContent className="pt-4">
+                                <h4 className="font-medium">Taxa de Conclusão</h4>
+                                <p className="text-sm text-gray-600 mt-1">
+                                  {relatorio.taxaConclusao >= 80 
+                                    ? 'Excelente! Sua taxa de conclusão está acima de 80%'
+                                    : relatorio.taxaConclusao >= 60 
+                                      ? 'Boa taxa de conclusão. Continue assim!'
+                                      : 'Tente melhorar sua taxa de conclusão de tarefas'}
+                                </p>
+                              </CardContent>
+                            </Card>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
-            </div>
+            )}
           </TabsContent>
         </Tabs>
 
