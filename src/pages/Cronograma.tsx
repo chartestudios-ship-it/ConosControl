@@ -22,7 +22,9 @@ import {
   Download,
   ChevronLeft,
   ChevronRight,
-  Repeat
+  Repeat,
+  Play,
+  Pause
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -50,7 +52,8 @@ interface Tarefa {
   conclusoes: string[]; // Array of date strings 'YYYY-MM-DD'
   prioridade: 'alta' | 'media' | 'baixa';
   categoria: string;
-  tempoGasto?: number;
+  tempoGasto: Record<string, number>; // in seconds, keyed by date 'YYYY-MM-DD'
+  timerInicio: number | null;
 }
 
 interface Anotacao {
@@ -67,7 +70,7 @@ interface Relatorio {
   tarefasConcluidas: number;
   tarefasPendentes: number;
   taxaConclusao: number;
-  tempoTotal: number;
+  tempoTotal: number; // in minutes
   categorias: Record<string, number>;
 }
 
@@ -92,6 +95,8 @@ const Cronograma = () => {
         ...t,
         recorrente: t.recorrente || false,
         conclusoes: t.conclusoes || (t.concluida ? [t.data] : []),
+        tempoGasto: t.tempoGasto || {},
+        timerInicio: null, // Always start with timers off
         concluida: undefined,
       }));
     }
@@ -146,6 +151,17 @@ const Cronograma = () => {
     to: new Date(),
   });
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
+  const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (activeTimer) {
+      const interval = setInterval(() => {
+        setTick(prev => prev + 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [activeTimer]);
 
   useEffect(() => {
     localStorage.setItem('tarefas', JSON.stringify(tarefas));
@@ -187,6 +203,8 @@ const Cronograma = () => {
       categoria: novaTarefa.categoria,
       recorrente: novaTarefa.recorrente,
       conclusoes: [],
+      tempoGasto: {},
+      timerInicio: null,
     };
 
     setTarefas([...tarefas, tarefa]);
@@ -274,6 +292,55 @@ const Cronograma = () => {
     showSuccess('Anotação removida!');
   };
 
+  const handleTimerToggle = (taskId: string, date: string) => {
+    setTarefas(currentTarefas => {
+      let newTarefas = [...currentTarefas];
+      let previouslyActiveTask: Tarefa | undefined;
+      let targetTask: Tarefa | undefined;
+      let previouslyActiveTaskIndex = -1;
+      let targetTaskIndex = -1;
+
+      for (let i = 0; i < newTarefas.length; i++) {
+        if (activeTimer && newTarefas[i].id === activeTimer.taskId) {
+          previouslyActiveTask = newTarefas[i];
+          previouslyActiveTaskIndex = i;
+        }
+        if (newTarefas[i].id === taskId) {
+          targetTask = newTarefas[i];
+          targetTaskIndex = i;
+        }
+      }
+
+      if (previouslyActiveTask && previouslyActiveTask.timerInicio) {
+        const elapsed = Math.floor((Date.now() - previouslyActiveTask.timerInicio) / 1000);
+        const prevDate = activeTimer!.date;
+        const newTempoGasto = { ...previouslyActiveTask.tempoGasto };
+        newTempoGasto[prevDate] = (newTempoGasto[prevDate] || 0) + elapsed;
+        
+        newTarefas[previouslyActiveTaskIndex] = {
+          ...previouslyActiveTask,
+          tempoGasto: newTempoGasto,
+          timerInicio: null,
+        };
+      }
+
+      if (activeTimer && activeTimer.taskId === taskId) {
+        setActiveTimer(null);
+        return newTarefas;
+      }
+
+      if (targetTask) {
+        newTarefas[targetTaskIndex] = {
+          ...targetTask,
+          timerInicio: Date.now(),
+        };
+        setActiveTimer({ taskId, date });
+      }
+      
+      return newTarefas;
+    });
+  };
+
   const tarefasPorData = React.useMemo(() => {
     const tarefasFiltradas = tarefas.filter(tarefa => {
       const correspondePrioridade = filtro.prioridade === 'todas' || tarefa.prioridade === filtro.prioridade;
@@ -349,7 +416,7 @@ const Cronograma = () => {
 
     let totalTarefas = 0;
     let tarefasConcluidas = 0;
-    const tempoTotal = 0;
+    let tempoTotalSegundos = 0;
     const categorias: Record<string, number> = {};
 
     const tarefasRecorrentes = tarefas.filter(t => t.recorrente);
@@ -379,6 +446,9 @@ const Cronograma = () => {
         if (t.conclusoes.includes(dataAtualStr)) {
           tarefasConcluidas++;
         }
+        if (t.tempoGasto && t.tempoGasto[dataAtualStr]) {
+          tempoTotalSegundos += t.tempoGasto[dataAtualStr];
+        }
         if (!categorias[t.categoria]) categorias[t.categoria] = 0;
         categorias[t.categoria]++;
       });
@@ -400,7 +470,7 @@ const Cronograma = () => {
       tarefasConcluidas,
       tarefasPendentes,
       taxaConclusao,
-      tempoTotal,
+      tempoTotal: Math.floor(tempoTotalSegundos / 60),
       categorias
     };
   };
@@ -426,6 +496,19 @@ const Cronograma = () => {
     const horas = Math.floor(minutos / 60);
     const mins = minutos % 60;
     return horas > 0 ? `${horas}h ${mins}min` : `${mins}min`;
+  };
+
+  const formatarSegundos = (totalSegundos: number) => {
+    const horas = Math.floor(totalSegundos / 3600);
+    const minutos = Math.floor((totalSegundos % 3600) / 60);
+    const segundos = totalSegundos % 60;
+    
+    const pad = (num: number) => num.toString().padStart(2, '0');
+
+    if (horas > 0) {
+      return `${pad(horas)}:${pad(minutos)}:${pad(segundos)}`;
+    }
+    return `${pad(minutos)}:${pad(segundos)}`;
   };
 
   const handleDownloadPDF = () => {
@@ -828,75 +911,96 @@ const Cronograma = () => {
                                 })}
                               </h3>
                               <div className="space-y-3">
-                                {tarefasPorData[data].map(tarefa => (
-                                  <div
-                                    key={tarefa.id}
-                                    className={`p-4 border rounded-lg flex items-start justify-between ${
-                                      isConcluida(tarefa) ? 'bg-green-50 border-green-200' : 'bg-white'
-                                    }`}
-                                  >
-                                    <div className="flex items-start gap-3 flex-1">
-                                      <button
-                                        onClick={() => toggleConclusao(tarefa.id, data)}
-                                        className={`p-1 rounded mt-1 ${
-                                          isConcluida(tarefa)
-                                            ? 'text-green-600 bg-green-100'
-                                            : 'text-gray-400 hover:text-gray-600'
-                                        }`}
-                                      >
-                                        {isConcluida(tarefa) ? (
-                                          <CheckSquare className="w-5 h-5" />
-                                        ) : (
-                                          <Square className="w-5 h-5" />
-                                        )}
-                                      </button>
-                                      <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          {tarefa.recorrente && <Repeat className="w-4 h-4 text-blue-500" />}
-                                          <div className={`font-medium ${isConcluida(tarefa) ? 'line-through text-gray-500' : 'text-gray-900'}`}>
-                                            {tarefa.titulo}
+                                {tarefasPorData[data].map(tarefa => {
+                                  const tempoDoDia = tarefa.tempoGasto[data] || 0;
+                                  const isTimerActive = activeTimer?.taskId === tarefa.id && activeTimer?.date === data;
+                                  let tempoExibido = tempoDoDia;
+                                  if (isTimerActive && tarefa.timerInicio) {
+                                    const elapsed = Math.floor((Date.now() - tarefa.timerInicio) / 1000);
+                                    tempoExibido += elapsed;
+                                  }
+
+                                  return (
+                                    <div
+                                      key={tarefa.id}
+                                      className={`p-4 border rounded-lg flex items-start justify-between ${
+                                        isConcluida(tarefa) ? 'bg-green-50 border-green-200' : 'bg-white'
+                                      }`}
+                                    >
+                                      <div className="flex items-start gap-3 flex-1">
+                                        <button
+                                          onClick={() => toggleConclusao(tarefa.id, data)}
+                                          className={`p-1 rounded mt-1 ${
+                                            isConcluida(tarefa)
+                                              ? 'text-green-600 bg-green-100'
+                                              : 'text-gray-400 hover:text-gray-600'
+                                          }`}
+                                        >
+                                          {isConcluida(tarefa) ? (
+                                            <CheckSquare className="w-5 h-5" />
+                                          ) : (
+                                            <Square className="w-5 h-5" />
+                                          )}
+                                        </button>
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center gap-2">
+                                            {tarefa.recorrente && <Repeat className="w-4 h-4 text-blue-500" />}
+                                            <div className={`font-medium ${isConcluida(tarefa) ? 'line-through text-gray-500' : 'text-gray-900'}`}>
+                                              {tarefa.titulo}
+                                            </div>
                                           </div>
-                                        </div>
-                                        {tarefa.descricao && (
-                                          <div className="text-sm text-gray-600 mt-1">
-                                            {tarefa.descricao}
+                                          {tarefa.descricao && (
+                                            <div className="text-sm text-gray-600 mt-1">
+                                              {tarefa.descricao}
+                                            </div>
+                                          )}
+                                          <div className="flex flex-wrap items-center gap-2 mt-2">
+                                            <div className="text-xs text-gray-500 flex items-center">
+                                              <Clock className="w-3 h-3 mr-1" />
+                                              {tarefa.hora}
+                                            </div>
+                                            <Badge className={priorityConfig[tarefa.prioridade].badge}>
+                                              <span className={`w-2 h-2 mr-1.5 rounded-full ${priorityConfig[tarefa.prioridade].color}`}></span>
+                                              {priorityConfig[tarefa.prioridade].label}
+                                            </Badge>
+                                            <Badge variant="outline">
+                                              {tarefa.categoria}
+                                            </Badge>
                                           </div>
-                                        )}
-                                        <div className="flex flex-wrap items-center gap-2 mt-2">
-                                          <div className="text-xs text-gray-500 flex items-center">
-                                            <Clock className="w-3 h-3 mr-1" />
-                                            {tarefa.hora}
-                                          </div>
-                                          <Badge className={priorityConfig[tarefa.prioridade].badge}>
-                                            <span className={`w-2 h-2 mr-1.5 rounded-full ${priorityConfig[tarefa.prioridade].color}`}></span>
-                                            {priorityConfig[tarefa.prioridade].label}
-                                          </Badge>
-                                          <Badge variant="outline">
-                                            {tarefa.categoria}
-                                          </Badge>
                                         </div>
                                       </div>
+                                      <div className="flex items-center shrink-0 ml-2">
+                                        <div className="text-sm text-gray-600 font-mono w-20 text-center">
+                                          {formatarSegundos(tempoExibido)}
+                                        </div>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => handleTimerToggle(tarefa.id, data)}
+                                          className={isTimerActive ? "text-yellow-600 hover:text-yellow-800" : "text-green-600 hover:text-green-800"}
+                                        >
+                                          {isTimerActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => setTarefaEmEdicao({ ...tarefa })}
+                                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                                        >
+                                          <Edit3 className="w-4 h-4" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() => removerTarefa(tarefa.id)}
+                                          className="text-red-600 hover:text-red-800 hover:bg-red-50"
+                                        >
+                                          <X className="w-4 h-4" />
+                                        </Button>
+                                      </div>
                                     </div>
-                                    <div className="flex items-center shrink-0 ml-2">
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setTarefaEmEdicao({ ...tarefa })}
-                                        className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
-                                      >
-                                        <Edit3 className="w-4 h-4" />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => removerTarefa(tarefa.id)}
-                                        className="text-red-600 hover:text-red-800 hover:bg-red-50"
-                                      >
-                                        <X className="w-4 h-4" />
-                                      </Button>
-                                    </div>
-                                  </div>
-                                ))}
+                                  )
+                                })}
                               </div>
                             </div>
                           )
