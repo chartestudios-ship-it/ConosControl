@@ -432,7 +432,16 @@ const Cronograma = () => {
         categorias[t.categoria]++;
       });
     }
-    const periodoStr = currentReportPeriod === 'custom' ? `${format(inicioPeriodo, 'dd/MM/yy')} - ${format(fimPeriodo, 'dd/MM/yy')}` : `Últimos ${currentReportPeriod} dias`;
+    
+    let periodoStr: string;
+    if (currentReportPeriod === 'custom') {
+      periodoStr = `${format(inicioPeriodo, 'dd/MM/yy')} - ${format(fimPeriodo, 'dd/MM/yy')}`;
+    } else if (currentReportPeriod === '1') {
+      periodoStr = 'Hoje';
+    } else {
+      periodoStr = `Últimos ${currentReportPeriod} dias`;
+    }
+
     return { periodo: periodoStr, totalTarefas, tarefasConcluidas, tarefasPendentes: totalTarefas - tarefasConcluidas, taxaConclusao: totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0, tempoTotal: Math.floor(tempoTotalSegundos / 60), categorias };
   };
 
@@ -737,6 +746,7 @@ const Cronograma = () => {
                         <SelectValue placeholder="Selecione o período" />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="1">Hoje</SelectItem>
                         <SelectItem value="7">Últimos 7 dias</SelectItem>
                         <SelectItem value="30">Últimos 30 dias</SelectItem>
                         <SelectItem value="90">Últimos 90 dias</SelectItem>
