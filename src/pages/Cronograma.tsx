@@ -24,7 +24,8 @@ import {
   ChevronRight,
   Repeat,
   Play,
-  Pause
+  Pause,
+  LogOut
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,6 +42,9 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Tarefa {
   id: string;
@@ -87,6 +91,9 @@ const priorityConfig = {
 };
 
 const Cronograma = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
   const [tarefas, setTarefas] = useState<Tarefa[]>(() => {
     const saved = localStorage.getItem('tarefas');
     if (saved) {
@@ -153,6 +160,15 @@ const Cronograma = () => {
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null>(null);
   const [tick, setTick] = useState(0);
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (!error) {
+      navigate('/login');
+    } else {
+      showError('Erro ao sair. Tente novamente.');
+    }
+  };
 
   useEffect(() => {
     if (activeTimer) {
@@ -650,7 +666,14 @@ const Cronograma = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6 relative">
+      <div className="absolute top-4 right-6 flex items-center gap-4 z-10">
+        <span className="text-sm text-gray-700 hidden sm:inline">Olá, {user?.email}</span>
+        <Button variant="outline" size="sm" onClick={handleLogout}>
+          <LogOut className="w-4 h-4 sm:mr-2" />
+          <span className="hidden sm:inline">Sair</span>
+        </Button>
+      </div>
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col items-center justify-center text-center mb-6 md:mb-8">
           <img
