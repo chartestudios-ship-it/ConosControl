@@ -1,13 +1,3 @@
-` estava incompleta.
-
-Vou corrigir o arquivo<think>**Debugging the Handler**
-
-I've isolated the cause of the syntax error in `Cronograma.tsx` to an incomplete `onChange` handler within the "anotacoes" `TabsContent`. The `setNovaAnotacao` call was cut off, causing the parser to choke. I've updated the code with the complete handler: `onChange={(e) => setNovaAnotacao({...novaAnotacao, titulo: e .target.value})}`. This should resolve the "Unexpected token div" error and allow the page to render correctly.
-
-
-</think> `src/pages/Cronograma.tsx` para resolver esse problema.
-
-<dyad-write path="src/pages/Cronograma.tsx" description="Corrigindo erro de sintaxe no formulário de nova anotação.">
 "use client";
 
 import React, { useState, useEffect } from 'react';
