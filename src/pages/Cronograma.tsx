@@ -36,7 +36,7 @@ interface Tarefa {
   concluida: boolean;
   prioridade: 'alta' | 'media' | 'baixa';
   categoria: string;
-  tempoGasto?: number; // em minutos
+  tempoGasto?: number;
 }
 
 interface Anotacao {
@@ -53,7 +53,7 @@ interface Relatorio {
   tarefasConcluidas: number;
   tarefasPendentes: number;
   taxaConclusao: number;
-  tempoTotal: number; // em minutos
+  tempoTotal: number;
   categorias: Record<string, number>;
 }
 
@@ -96,7 +96,6 @@ const Cronograma = () => {
   const [categorias] = useState(['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer']);
   const [categoriasAnotacoes] = useState(['Geral', 'Ideias', 'Reuniões', 'Projetos', 'Metas']);
 
-  // Salvar no localStorage sempre que houver mudanças
   useEffect(() => {
     localStorage.setItem('tarefas', JSON.stringify(tarefas));
   }, [tarefas]);
@@ -233,7 +232,6 @@ const Cronograma = () => {
     const taxaConclusao = totalTarefas > 0 ? Math.round((tarefasConcluidas / totalTarefas) * 100) : 0;
     const tempoTotal = tarefasSemana.reduce((acc, tarefa) => acc + (tarefa.tempoGasto || 0), 0);
     
-    // Agrupar por categoria
     const categorias: Record<string, number> = {};
     tarefasSemana.forEach(tarefa => {
       if (!categorias[tarefa.categoria]) {
@@ -300,10 +298,8 @@ const Cronograma = () => {
             </TabsTrigger>
           </TabsList>
 
-          {/* Aba Cronograma */}
           <TabsContent value="cronograma">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Formulário de Nova Tarefa */}
               <div className="lg:col-span-1">
                 <Card>
                   <CardHeader>
@@ -369,7 +365,6 @@ const Cronograma = () => {
                   </CardContent>
                 </Card>
 
-                {/* Filtros */}
                 <Card className="mt-6">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -429,7 +424,6 @@ const Cronograma = () => {
                 </Card>
               </div>
 
-              {/* Visualização do Cronograma */}
               <div className="lg:col-span-2">
                 <Card>
                   <CardHeader>
@@ -526,10 +520,8 @@ const Cronograma = () => {
             </div>
           </TabsContent>
 
-          {/* Aba Anotações */}
           <TabsContent value="anotacoes">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Formulário de Nova Anotação */}
               <div className="lg:col-span-1">
                 <Card>
                   <CardHeader>
@@ -572,7 +564,6 @@ const Cronograma = () => {
                 </Card>
               </div>
 
-              {/* Lista de Anotações */}
               <div className="lg:col-span-2">
                 <Card>
                   <CardHeader>
@@ -671,10 +662,8 @@ const Cronograma = () => {
             </div>
           </TabsContent>
 
-          {/* Aba Relatórios */}
           <TabsContent value="relatorios">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Estatísticas Resumo */}
               <div className="lg:col-span-1">
                 <Card>
                   <CardHeader>
@@ -711,7 +700,6 @@ const Cronograma = () => {
                   </CardContent>
                 </Card>
                 
-                {/* Metas */}
                 <Card className="mt-6">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -753,7 +741,6 @@ const Cronograma = () => {
                 </Card>
               </div>
               
-              {/* Detalhes do Relatório */}
               <div className="lg:col-span-2">
                 <Card>
                   <CardHeader>
@@ -765,7 +752,6 @@ const Cronograma = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-6">
-                      {/* Distribuição por Categoria */}
                       <div>
                         <h3 className="text-lg font-semibold mb-3">Distribuição por Categoria</h3>
                         <div className="space-y-3">
@@ -786,7 +772,6 @@ const Cronograma = () => {
                         </div>
                       </div>
                       
-                      {/* Tendência de Conclusão */}
                       <div>
                         <h3 className="text-lg font-semibold mb-3">Tendência de Conclusão</h3>
                         <div className="bg-gray-50 p-4 rounded-lg">
@@ -809,7 +794,6 @@ const Cronograma = () => {
                         </div>
                       </div>
                       
-                      {/* Insights */}
                       <div>
                         <h3 className="text-lg font-semibold mb-3">Insights de Produtividade</h3>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
