@@ -26,7 +26,8 @@ import {
   Play,
   Pause,
   LogOut,
-  Loader2
+  Loader2,
+  Sparkles
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -98,6 +99,7 @@ const Cronograma = () => {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAiLoading, setIsAiLoading] = useState(false);
   
   const [novaTarefa, setNovaTarefa] = useState({
     titulo: '',
@@ -223,6 +225,32 @@ const Cronograma = () => {
       setTarefas([...tarefas, newTarefaState]);
       setNovaTarefa({ titulo: '', descricao: '', data: new Date().toISOString().split('T')[0], hora: '09:00', prioridade: 'media', categoria: 'Trabalho', recorrente: false });
       showSuccess('Tarefa adicionada com sucesso!');
+    }
+  };
+
+  const handleAiSuggestion = async () => {
+    if (!novaTarefa.titulo.trim()) {
+      showError('Por favor, insira um título para a tarefa antes de pedir uma sugestão.');
+      return;
+    }
+    setIsAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-suggestion', {
+        body: { prompt: novaTarefa.titulo },
+      });
+
+      if (error) throw error;
+
+      const newDescription = novaTarefa.descricao 
+        ? `${novaTarefa.descricao}\n\nSugestão da IA:\n${data.suggestion}`
+        : `Sugestão da IA:\n${data.suggestion}`;
+      
+      setNovaTarefa(prev => ({ ...prev, descricao: newDescription }));
+      showSuccess('Sugestão gerada pela IA!');
+    } catch (error: any) {
+      showError(`Erro ao gerar sugestão: ${error.message}`);
+    } finally {
+      setIsAiLoading(false);
     }
   };
 
@@ -531,7 +559,12 @@ const Cronograma = () => {
                       <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
                       <SelectContent>{categorias.map(c => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
                     </Select>
-                    <Button onClick={adicionarTarefa} className="w-full"><Plus className="w-4 h-4 mr-2" />Adicionar Tarefa</Button>
+                    <div className="flex items-center gap-2">
+                      <Button onClick={adicionarTarefa} className="w-full"><Plus className="w-4 h-4 mr-2" />Adicionar Tarefa</Button>
+                      <Button onClick={handleAiSuggestion} disabled={isAiLoading} variant="outline" size="icon" className="shrink-0">
+                        {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -562,7 +595,7 @@ const Cronograma = () => {
                                         <button onClick={() => toggleConclusao(tarefa.id, data)} className={`p-1 rounded mt-1 ${isConcluida(tarefa) ? 'text-green-600 bg-green-100' : 'text-gray-400 hover:text-gray-600'}`}>{isConcluida(tarefa) ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}</button>
                                         <div className="flex-1 min-w-0">
                                           <div className="flex items-center gap-2">{tarefa.recorrente && <Repeat className="w-4 h-4 text-blue-500" />}<div className={`font-medium ${isConcluida(tarefa) ? 'line-through text-gray-500' : 'text-gray-900'}`}>{tarefa.titulo}</div></div>
-                                          {tarefa.descricao && (<div className="text-sm text-gray-600 mt-1">{tarefa.descricao}</div>)}
+                                          {tarefa.descricao && (<div className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">{tarefa.descricao}</div>)}
                                           <div className="flex flex-wrap items-center gap-2 mt-2">
                                             <div className="text-xs text-gray-500 flex items-center"><Clock className="w-3 h-3 mr-1" />{tarefa.hora}</div>
                                             <Badge className={priorityConfig[tarefa.prioridade].badge}><span className={`w-2 h-2 mr-1.5 rounded-full ${priorityConfig[tarefa.prioridade].color}`}></span>{priorityConfig[tarefa.prioridade].label}</Badge>
