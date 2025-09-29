@@ -10,7 +10,7 @@ const Index = () => {
         <div className="mb-8">
           <img
             src="https://see.fontimg.com/api/rf5/RpjW3/OWFhODcwZjk1YThiNGI4N2FiMTk2NTljOTAxNzFhNmYudHRm/Q29ub3MgQ29udHJvbA/wolfalcon-regular.png?r=fs&h=65&w=1000&fg=165B90&bg=FFF5F5&tb=1&s=65"
-            alt="Conos Control Logo"
+            alt="Conos Controlo Logo"
             className="mx-auto mb-4 max-w-full h-auto"
             style={{ maxWidth: '450px' }}
           />
