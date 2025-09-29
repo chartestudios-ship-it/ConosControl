@@ -447,7 +447,54 @@ const Cronograma = () => {
   const formatarTempo = (minutos: number) => { const h = Math.floor(minutos / 60), m = minutos % 60; return h > 0 ? `${h}h ${m}min` : `${m}min`; };
   const formatarSegundos = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; const p = (n: number) => n.toString().padStart(2, '0'); return h > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`; };
 
-  const handleDownloadPDF = () => { /* ... (implementation unchanged) ... */ };
+  const handleDownloadPDF = () => {
+    if (!relatorio) {
+      showError("Nenhum relatório para baixar. Selecione um período primeiro.");
+      return;
+    }
+
+    const doc = new jsPDF();
+    const hoje = format(new Date(), 'dd/MM/yyyy');
+
+    doc.setFontSize(22);
+    doc.text("Relatório de Desempenho - Conos Controlo", 105, 20, { align: 'center' });
+    doc.setFontSize(12);
+    doc.text(`Gerado em: ${hoje}`, 105, 28, { align: 'center' });
+    doc.text(`Período: ${relatorio.periodo}`, 105, 36, { align: 'center' });
+
+    doc.setFontSize(16);
+    doc.text("Resumo Geral", 20, 50);
+    doc.line(20, 52, 190, 52);
+
+    doc.setFontSize(12);
+    doc.text(`Total de Tarefas: ${relatorio.totalTarefas}`, 20, 60);
+    doc.text(`Tarefas Concluídas: ${relatorio.tarefasConcluidas}`, 20, 68);
+    doc.text(`Tarefas Pendentes: ${relatorio.tarefasPendentes}`, 20, 76);
+    doc.text(`Taxa de Conclusão: ${relatorio.taxaConclusao}%`, 20, 84);
+    doc.text(`Tempo Total Focado: ${formatarTempo(relatorio.tempoTotal)}`, 20, 92);
+
+    doc.setFontSize(16);
+    doc.text("Foco por Categoria", 20, 110);
+    doc.line(20, 112, 190, 112);
+
+    let y = 120;
+    if (Object.keys(relatorio.categorias).length > 0) {
+      Object.entries(relatorio.categorias).forEach(([categoria, count]) => {
+        if (y > 280) {
+          doc.addPage();
+          y = 20;
+        }
+        doc.setFontSize(12);
+        doc.text(`${categoria}: ${count} tarefa${count > 1 ? 's' : ''}`, 20, y);
+        y += 8;
+      });
+    } else {
+      doc.text("Nenhuma tarefa registrada nas categorias para este período.", 20, y);
+    }
+
+    doc.save(`Relatorio_Conos_Controlo_${hoje}.pdf`);
+    showSuccess("Relatório PDF baixado com sucesso!");
+  };
 
   if (loading) {
     return (
@@ -675,7 +722,122 @@ const Cronograma = () => {
           </TabsContent>
 
           <TabsContent value="relatorios">
-            {/* ... (relatorios implementation unchanged) ... */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-1 space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="w-5 h-5" />Período do Relatório
+                    </CardTitle>
+                    <CardDescription>Selecione o período para gerar o relatório de desempenho.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Select value={reportPeriod} onValueChange={setReportPeriod}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione o período" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="7">Últimos 7 dias</SelectItem>
+                        <SelectItem value="30">Últimos 30 dias</SelectItem>
+                        <SelectItem value="90">Últimos 90 dias</SelectItem>
+                        <SelectItem value="custom">Período Personalizado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {reportPeriod === 'custom' && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !customReportDateRange && "text-muted-foreground")}>
+                            <Calendar className="mr-2 h-4 w-4" />
+                            {customReportDateRange?.from ? (customReportDateRange.to ? (`${format(customReportDateRange.from, "dd/MM/yyyy")} - ${format(customReportDateRange.to, "dd/MM/yyyy")}`) : format(customReportDateRange.from, "dd/MM/yyyy")) : (<span>Selecione um período</span>)}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <CalendarComponent mode="range" selected={customReportDateRange} onSelect={setCustomReportDateRange} initialFocus />
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                    <Button onClick={handleDownloadPDF} className="w-full">
+                      <Download className="w-4 h-4 mr-2" />Baixar Relatório PDF
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+              <div className="lg:col-span-2 space-y-6">
+                {relatorio ? (
+                  <>
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <TrendingUp className="w-5 h-5" />Resumo do Desempenho
+                        </CardTitle>
+                        <CardDescription>Período: {relatorio.periodo}</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                          <div className="p-4 bg-blue-50 rounded-lg">
+                            <p className="text-2xl font-bold text-blue-600">{relatorio.totalTarefas}</p>
+                            <p className="text-sm text-blue-800">Total de Tarefas</p>
+                          </div>
+                          <div className="p-4 bg-green-50 rounded-lg">
+                            <p className="text-2xl font-bold text-green-600">{relatorio.tarefasConcluidas}</p>
+                            <p className="text-sm text-green-800">Concluídas</p>
+                          </div>
+                          <div className="p-4 bg-yellow-50 rounded-lg">
+                            <p className="text-2xl font-bold text-yellow-600">{relatorio.tarefasPendentes}</p>
+                            <p className="text-sm text-yellow-800">Pendentes</p>
+                          </div>
+                          <div className="p-4 bg-indigo-50 rounded-lg">
+                            <p className="text-2xl font-bold text-indigo-600">{relatorio.taxaConclusao}%</p>
+                            <p className="text-sm text-indigo-800">Taxa de Conclusão</p>
+                          </div>
+                        </div>
+                        <div className="mt-6 p-4 bg-gray-100 rounded-lg flex items-center justify-center gap-4">
+                          <Clock className="w-6 h-6 text-gray-600" />
+                          <div>
+                            <p className="text-xl font-bold text-gray-800">{formatarTempo(relatorio.tempoTotal)}</p>
+                            <p className="text-sm text-gray-600">Tempo Total Focado</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Target className="w-5 h-5" />Foco por Categoria
+                        </CardTitle>
+                        <CardDescription>Distribuição de tarefas por categoria no período selecionado.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        {Object.keys(relatorio.categorias).length > 0 ? (
+                          <div className="space-y-3">
+                            {Object.entries(relatorio.categorias).sort(([, a], [, b]) => b - a).map(([categoria, count]) => (
+                              <div key={categoria}>
+                                <div className="flex justify-between items-center mb-1">
+                                  <span className="text-sm font-medium text-gray-700">{categoria}</span>
+                                  <span className="text-sm text-gray-500">{count} tarefa{count > 1 ? 's' : ''}</span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2.5">
+                                  <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${(count / relatorio.totalTarefas) * 100}%` }}></div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-center text-gray-500 py-4">Nenhuma tarefa encontrada para este período.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </>
+                ) : (
+                  <Card>
+                    <CardContent className="text-center py-12 text-gray-500">
+                      <BarChart3 className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                      <p>Selecione um período para gerar o relatório.</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
 
