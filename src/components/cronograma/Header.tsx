@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { LogOut, User } from 'lucide-react';
 import { Profile } from './types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
+import { AnimatedLogo } from '../AnimatedLogo';
 
 interface HeaderProps {
   profile: Profile | null;
@@ -23,7 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="flex items-center justify-between mb-6 pb-4 border-b">
       <div className="flex items-center gap-4">
-        <img src="/logo.png" alt="Cronos Control Logo" className="h-10 w-10" />
+        <AnimatedLogo />
         <h1 className="text-xl font-bold text-gray-800">Cronos Control</h1>
       </div>
       <div className="flex items-center gap-4">
