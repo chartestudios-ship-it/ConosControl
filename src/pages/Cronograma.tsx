@@ -27,7 +27,8 @@ import {
   Pause,
   LogOut,
   Loader2,
-  Sparkles
+  Sparkles,
+  User
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -515,8 +516,13 @@ const Cronograma = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6 relative">
-      <div className="absolute top-4 right-6 flex items-center gap-4 z-10">
+      <div className="absolute top-4 right-6 flex items-center gap-2 z-10">
         <span className="text-sm text-gray-700 hidden sm:inline">Olá, {user?.email}</span>
+        <Link to="/profile">
+          <Button variant="outline" size="icon" aria-label="Perfil">
+            <User className="w-4 h-4" />
+          </Button>
+        </Link>
         <Button variant="outline" size="sm" onClick={handleLogout}>
           <LogOut className="w-4 h-4 sm:mr-2" />
           <span className="hidden sm:inline">Sair</span>
