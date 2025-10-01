@@ -70,8 +70,8 @@ const Cronograma = () => {
   } = useReports(tarefas);
 
   const {
-    isAiLoading, handleAiSuggestion, handleCreateTaskFromAI, handleCreateNoteFromAI,
-  } = useAiAssistant({ user, selectedWorkspace, setTarefas, setAnotacoes, novaTarefa, setNovaTarefa });
+    handleCreateTaskFromAI, handleCreateNoteFromAI,
+  } = useAiAssistant({ user, selectedWorkspace, setTarefas, setAnotacoes });
 
   // Constants
   const categorias = ['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer'];
@@ -129,7 +129,7 @@ const Cronograma = () => {
                   <Calendar className="w-6 h-6 text-blue-600" />
                   <span className="text-lg font-semibold">
                     {viewMode === 'all' && 'Todas as Tarefas'}
-                    {viewMode === 'day' && singleDate.toLocaleString('pt-BR')}
+                    {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}
                     {viewMode === 'range' && dateRange?.from && dateRange?.to && `${format(dateRange.from, 'dd/MM/yy')} - ${format(dateRange.to, 'dd/MM/yy')}`}
                     {viewMode === 'range' && (!dateRange?.from || !dateRange?.to) && 'Selecione um período'}
                   </span>
@@ -152,8 +152,6 @@ const Cronograma = () => {
                   novaTarefa={novaTarefa}
                   onNovaTarefaChange={setNovaTarefa}
                   onAddTask={adicionarTarefa}
-                  onAiSuggestion={handleAiSuggestion}
-                  isAiLoading={isAiLoading}
                   categorias={categorias}
                   goals={goals}
                 />
@@ -179,7 +177,7 @@ const Cronograma = () => {
 
           <TabsContent value="anotacoes">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-1">
+              <div className="lg-col-span-1">
                 <NoteForm
                   novaAnotacao={novaAnotacao}
                   onNovaAnotacaoChange={setNovaAnotacao}

@@ -9,8 +9,6 @@ interface AiAssistantProps {
   selectedWorkspace: string;
   setTarefas: React.Dispatch<React.SetStateAction<Tarefa[]>>;
   setAnotacoes: React.Dispatch<React.SetStateAction<Anotacao[]>>;
-  novaTarefa: any;
-  setNovaTarefa: React.Dispatch<React.SetStateAction<any>>;
 }
 
 export const useAiAssistant = ({
@@ -18,31 +16,7 @@ export const useAiAssistant = ({
   selectedWorkspace,
   setTarefas,
   setAnotacoes,
-  novaTarefa,
-  setNovaTarefa,
 }: AiAssistantProps) => {
-  const [isAiLoading, setIsAiLoading] = useState(false);
-
-  const handleAiSuggestion = async () => {
-    if (!novaTarefa.titulo.trim()) {
-      showError('Por favor, insira um título para a tarefa antes de pedir uma sugestão.');
-      return;
-    }
-    setIsAiLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-suggestion', { body: { prompt: novaTarefa.titulo } });
-      if (error) throw error;
-      const newDescription = novaTarefa.descricao
-        ? `${novaTarefa.descricao}\n\nSugestão da IA:\n${data.suggestion}`
-        : `Sugestão da IA:\n${data.suggestion}`;
-      setNovaTarefa(prev => ({ ...prev, descricao: newDescription }));
-      showSuccess('Sugestão gerada pela IA!');
-    } catch (error: any) {
-      showError(`Erro ao gerar sugestão: ${error.message}`);
-    } finally {
-      setIsAiLoading(false);
-    }
-  };
 
   const handleCreateTaskFromAI = async (payload: any) => {
     if (!user) return;
@@ -92,8 +66,6 @@ export const useAiAssistant = ({
   };
 
   return {
-    isAiLoading,
-    handleAiSuggestion,
     handleCreateTaskFromAI,
     handleCreateNoteFromAI,
   };
