@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
 import { DateRange } from 'react-day-picker';
-import { Calendar, ChevronLeft, ChevronRight, Loader2, BarChart3, StickyNote } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Loader2, BarChart3, StickyNote, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { showSuccess, showError } from '@/utils/toast';
@@ -23,6 +23,7 @@ import { NoteList } from '@/components/cronograma/NoteList';
 import { ReportDashboard } from '@/components/cronograma/ReportDashboard';
 import { EditTaskDialog } from '@/components/cronograma/EditTaskDialog';
 import { CreateWorkspaceDialog } from '@/components/cronograma/CreateWorkspaceDialog';
+import { GoalsTab } from '@/components/cronograma/GoalsTab';
 
 const Cronograma = () => {
   const { user } = useAuth();
@@ -161,7 +162,6 @@ const Cronograma = () => {
       return;
     }
   
-    // 1. Create the workspace
     const { data: workspaceData, error: workspaceError } = await supabase
       .from('workspaces')
       .insert({ name: name.trim(), owner_id: user.id })
@@ -174,7 +174,6 @@ const Cronograma = () => {
       return;
     }
   
-    // 2. Add the owner as the first member
     const { error: memberError } = await supabase
       .from('workspace_members')
       .insert({ workspace_id: workspaceData.id, user_id: user.id, role: 'owner' });
@@ -182,21 +181,17 @@ const Cronograma = () => {
     if (memberError) {
       showError("Erro ao adicionar você ao workspace.");
       console.error(memberError);
-      // Consider deleting the orphaned workspace here in a real-world scenario
       return;
     }
   
     showSuccess(`Workspace "${workspaceData.name}" criado com sucesso!`);
     
-    // 3. Refresh workspace list and switch to it
     await fetchWorkspaces();
     setSelectedWorkspace(workspaceData.id);
   
-    // 4. Close dialog
     setIsCreateWorkspaceOpen(false);
   };
 
-  // AI Handlers
   const handleCreateTaskFromAI = async (payload: any) => {
     if (!user) return;
     const tarefaToInsert = {
@@ -542,31 +537,30 @@ const Cronograma = () => {
           onOpenCreateWorkspace={() => setIsCreateWorkspaceOpen(true)}
         />
 
-        <div className="text-center mb-6 md:mb-8">
-          <p className="text-gray-600 mb-4">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
-          <div className="flex items-center justify-center space-x-2 h-10">
-            {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>}
-            <div className="flex items-center space-x-2">
-              <Calendar className="w-6 h-6 text-blue-600" />
-              <span className="text-lg font-semibold">
-                {viewMode === 'all' && 'Todas as Tarefas'}
-                {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}
-                {viewMode === 'range' && dateRange?.from && dateRange?.to && `${format(dateRange.from, 'dd/MM/yy')} - ${format(dateRange.to, 'dd/MM/yy')}`}
-                {viewMode === 'range' && (!dateRange?.from || !dateRange?.to) && 'Selecione um período'}
-              </span>
-            </div>
-            {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handleNextDay}><ChevronRight className="w-5 h-5" /></Button>}
-          </div>
-        </div>
-
         <Tabs defaultValue="cronograma" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
+          <TabsList className="grid w-full grid-cols-4 mb-6">
             <TabsTrigger value="cronograma" className="flex items-center gap-2"><Calendar className="w-4 h-4" />Cronograma</TabsTrigger>
+            <TabsTrigger value="metas" className="flex items-center gap-2"><Target className="w-4 h-4" />Metas</TabsTrigger>
             <TabsTrigger value="anotacoes" className="flex items-center gap-2"><StickyNote className="w-4 h-4" />Anotações</TabsTrigger>
             <TabsTrigger value="relatorios" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" />Relatórios</TabsTrigger>
           </TabsList>
 
           <TabsContent value="cronograma">
+            <div className="text-center mb-6 md:mb-8">
+              <div className="flex items-center justify-center space-x-2 h-10">
+                {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>}
+                <div className="flex items-center space-x-2">
+                  <Calendar className="w-6 h-6 text-blue-600" />
+                  <span className="text-lg font-semibold">
+                    {viewMode === 'all' && 'Todas as Tarefas'}
+                    {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}
+                    {viewMode === 'range' && dateRange?.from && dateRange?.to && `${format(dateRange.from, 'dd/MM/yy')} - ${format(dateRange.to, 'dd/MM/yy')}`}
+                    {viewMode === 'range' && (!dateRange?.from || !dateRange?.to) && 'Selecione um período'}
+                  </span>
+                </div>
+                {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handleNextDay}><ChevronRight className="w-5 h-5" /></Button>}
+              </div>
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-1 space-y-6">
                 <TaskFilters
@@ -601,6 +595,10 @@ const Cronograma = () => {
                 />
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="metas">
+            <GoalsTab selectedWorkspace={selectedWorkspace} />
           </TabsContent>
 
           <TabsContent value="anotacoes">
