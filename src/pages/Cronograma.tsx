@@ -44,7 +44,7 @@ const Cronograma = () => {
     descricao: '',
     data: new Date().toISOString().split('T')[0],
     hora: '09:00',
-    prioridade: 'media' as const,
+    prioridade: 'media' as 'alta' | 'media' | 'baixa',
     categoria: 'Trabalho',
     recorrente: false,
   });
@@ -86,7 +86,7 @@ const Cronograma = () => {
   });
 
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
-  const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null>(null);
+  const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null(null);
   const [tick, setTick] = useState(0);
 
   // Data Fetching
@@ -96,7 +96,7 @@ const Cronograma = () => {
     if (error) {
       showError('Erro ao buscar workspaces.');
     } else if (data) {
-      const fetchedWorkspaces = data.map(item => item.workspaces).filter(Boolean) as Workspace[];
+      const fetchedWorkspaces = data.map(item => item.workspaces).filter(Boolean) as unknown as Workspace[];
       setWorkspaces(fetchedWorkspaces);
     }
   };
