@@ -7,13 +7,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tarefa, priorities } from './types';
+import { Tarefa, priorities, Goal } from './types';
 
 interface EditTaskDialogProps {
   tarefaEmEdicao: Tarefa | null;
   onTarefaEmEdicaoChange: (tarefa: Tarefa | null) => void;
   onSalvarEdicao: () => void;
   categorias: string[];
+  goals: Goal[];
 }
 
 export const EditTaskDialog: React.FC<EditTaskDialogProps> = ({
@@ -21,6 +22,7 @@ export const EditTaskDialog: React.FC<EditTaskDialogProps> = ({
   onTarefaEmEdicaoChange,
   onSalvarEdicao,
   categorias,
+  goals,
 }) => {
   if (!tarefaEmEdicao) return null;
 
@@ -71,6 +73,18 @@ export const EditTaskDialog: React.FC<EditTaskDialogProps> = ({
             <Select value={tarefaEmEdicao.categoria} onValueChange={(v) => handleChange('categoria', v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{categorias.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Meta</Label>
+            <Select value={tarefaEmEdicao.goal_id || 'none'} onValueChange={(v) => handleChange('goal_id', v === 'none' ? null : v)}>
+              <SelectTrigger><SelectValue placeholder="Vincular a uma meta" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nenhuma meta</SelectItem>
+                {goals.map(goal => (
+                  <SelectItem key={goal.id} value={goal.id}>{goal.title}</SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
         </div>

@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { priorities } from './types';
+import { priorities, Goal } from './types';
 
 interface NewTaskFormProps {
   novaTarefa: {
@@ -19,12 +19,14 @@ interface NewTaskFormProps {
     prioridade: 'alta' | 'media' | 'baixa';
     categoria: string;
     recorrente: boolean;
+    goal_id: string | null;
   };
   onNovaTarefaChange: (value: NewTaskFormProps['novaTarefa']) => void;
   onAddTask: () => void;
   onAiSuggestion: () => void;
   isAiLoading: boolean;
   categorias: string[];
+  goals: Goal[];
 }
 
 export const NewTaskForm: React.FC<NewTaskFormProps> = ({
@@ -34,6 +36,7 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
   onAiSuggestion,
   isAiLoading,
   categorias,
+  goals,
 }) => {
   const handleChange = (field: keyof NewTaskFormProps['novaTarefa'], value: any) => {
     onNovaTarefaChange({ ...novaTarefa, [field]: value });
@@ -76,6 +79,15 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
         <Select value={novaTarefa.categoria} onValueChange={(v) => handleChange('categoria', v)}>
           <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
           <SelectContent>{categorias.map(c => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
+        </Select>
+        <Select value={novaTarefa.goal_id || 'none'} onValueChange={(v) => handleChange('goal_id', v === 'none' ? null : v)}>
+          <SelectTrigger><SelectValue placeholder="Vincular a uma meta" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Nenhuma meta</SelectItem>
+            {goals.map(goal => (
+              <SelectItem key={goal.id} value={goal.id}>{goal.title}</SelectItem>
+            ))}
+          </SelectContent>
         </Select>
         <div className="flex items-center gap-2">
           <Button onClick={onAddTask} className="w-full">

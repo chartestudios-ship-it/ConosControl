@@ -13,7 +13,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { AiAssistant } from '@/components/AiAssistant';
 
-import { Tarefa, Anotacao, Relatorio, Profile, Workspace, Filtro } from '@/components/cronograma/types';
+import { Tarefa, Anotacao, Relatorio, Profile, Workspace, Filtro, Goal } from '@/components/cronograma/types';
 import { Header } from '@/components/cronograma/Header';
 import { TaskFilters } from '@/components/cronograma/TaskFilters';
 import { NewTaskForm } from '@/components/cronograma/NewTaskForm';
@@ -32,6 +32,7 @@ const Cronograma = () => {
   // States
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>('personal');
@@ -47,6 +48,7 @@ const Cronograma = () => {
     prioridade: 'media' as 'alta' | 'media' | 'baixa',
     categoria: 'Trabalho',
     recorrente: false,
+    goal_id: null as string | null,
   });
   
   const [novaAnotacao, setNovaAnotacao] = useState({
@@ -86,7 +88,7 @@ const Cronograma = () => {
   });
 
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
-  const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null(null);
+  const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null>(null);
   const [tick, setTick] = useState(0);
 
   // Data Fetching
@@ -99,6 +101,19 @@ const Cronograma = () => {
       const fetchedWorkspaces = data.map(item => item.workspaces).filter(Boolean) as unknown as Workspace[];
       setWorkspaces(fetchedWorkspaces);
     }
+  };
+
+  const fetchGoals = async () => {
+    if (!user) return;
+    let query = supabase.from('goals').select('*').eq('status', 'in_progress');
+    if (selectedWorkspace === 'personal') {
+      query = query.is('workspace_id', null).eq('user_id', user.id);
+    } else {
+      query = query.eq('workspace_id', selectedWorkspace);
+    }
+    const { data, error } = await query;
+    if (error) showError('Erro ao buscar metas.');
+    else setGoals(data || []);
   };
 
   const fetchTarefas = async () => {
@@ -153,6 +168,7 @@ const Cronograma = () => {
     if (user) {
       fetchTarefas();
       fetchAnotacoes();
+      fetchGoals();
     }
   }, [user, selectedWorkspace]);
 
@@ -266,13 +282,14 @@ const Cronograma = () => {
       conclusoes: [],
       tempo_gasto: {},
       workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      goal_id: novaTarefa.goal_id,
     };
     const { data, error } = await supabase.from('tarefas').insert(tarefaToInsert).select().single();
     if (error) showError('Erro ao adicionar tarefa.');
     else {
       const newTarefaState = { ...data, tempoGasto: data.tempo_gasto || {}, timerInicio: null };
       setTarefas([...tarefas, newTarefaState]);
-      setNovaTarefa({ titulo: '', descricao: '', data: new Date().toISOString().split('T')[0], hora: '09:00', prioridade: 'media', categoria: 'Trabalho', recorrente: false });
+      setNovaTarefa({ titulo: '', descricao: '', data: new Date().toISOString().split('T')[0], hora: '09:00', prioridade: 'media', categoria: 'Trabalho', recorrente: false, goal_id: null });
       showSuccess('Tarefa adicionada com sucesso!');
     }
   };
@@ -292,8 +309,8 @@ const Cronograma = () => {
 
   const handleSalvarEdicao = async () => {
     if (!tarefaEmEdicao) return;
-    const { id, titulo, descricao, data, hora, prioridade, categoria, recorrente } = tarefaEmEdicao;
-    const { error } = await supabase.from('tarefas').update({ titulo, descricao, data: recorrente ? null : data, hora, prioridade, categoria, recorrente }).eq('id', id);
+    const { id, titulo, descricao, data, hora, prioridade, categoria, recorrente, goal_id } = tarefaEmEdicao;
+    const { error } = await supabase.from('tarefas').update({ titulo, descricao, data: recorrente ? null : data, hora, prioridade, categoria, recorrente, goal_id }).eq('id', id);
     if (error) showError('Erro ao atualizar tarefa.');
     else {
       setTarefas(tarefas.map(t => t.id === id ? tarefaEmEdicao : t));
@@ -579,6 +596,7 @@ const Cronograma = () => {
                   onAiSuggestion={handleAiSuggestion}
                   isAiLoading={isAiLoading}
                   categorias={categorias}
+                  goals={goals}
                 />
               </div>
               <div className="lg:col-span-2">
@@ -647,6 +665,7 @@ const Cronograma = () => {
           onTarefaEmEdicaoChange={setTarefaEmEdicao}
           onSalvarEdicao={handleSalvarEdicao}
           categorias={categorias}
+          goals={goals}
         />
 
         <CreateWorkspaceDialog

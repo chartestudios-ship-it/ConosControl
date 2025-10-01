@@ -13,6 +13,7 @@ export interface Tarefa {
   tempoGasto: Record<string, number>;
   timerInicio: number | null;
   workspace_id: string | null;
+  goal_id: string | null;
 }
 
 export interface Anexo {
@@ -28,6 +29,16 @@ export interface Anotacao {
   data: string;
   categoria: string;
   anexos: Anexo[] | null;
+  workspace_id: string | null;
+  goal_id: string | null;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  description: string | null;
+  target_date: string | null;
+  status: 'in_progress' | 'completed';
   workspace_id: string | null;
 }
 
