@@ -7,6 +7,7 @@ import { LogOut, User } from 'lucide-react';
 import { Profile } from './types';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { AnimatedLogo } from '../AnimatedLogo';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface HeaderProps {
   profile: Profile | null;
@@ -27,7 +28,8 @@ export const Header: React.FC<HeaderProps> = ({
         <AnimatedLogo />
         <h1 className="text-xl font-bold text-gray-800 hidden sm:block">Cronos Control</h1>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="relative h-10 w-10 rounded-full">
