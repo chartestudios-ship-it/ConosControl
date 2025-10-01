@@ -1,14 +1,36 @@
-import { Auth } from '@supabase/auth-ui-react';
-import { ThemeSupa } from '@supabase/auth-ui-shared';
+import { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
-import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { AnimatedLogo } from '@/components/AnimatedLogo';
-import { useTheme } from 'next-themes';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2, Eye, EyeOff } from 'lucide-react';
+import { showError } from '@/utils/toast';
 
 const Login = () => {
   const { session } = useAuth();
-  const { theme } = useTheme();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      showError('Email ou senha inválidos.');
+    }
+    // On success, the onAuthStateChange listener in AuthContext will handle the session update and redirect.
+    setLoading(false);
+  };
 
   if (session) {
     return <Navigate to="/cronograma" />;
@@ -25,42 +47,59 @@ const Login = () => {
             Cronos Control
           </h1>
         </div>
-        <div className="bg-card p-8 rounded-xl shadow-md border">
-          <Auth
-            supabaseClient={supabase}
-            appearance={{ theme: ThemeSupa }}
-            providers={[]}
-            theme={theme === 'dark' ? 'dark' : 'light'}
-            localization={{
-              variables: {
-                sign_in: {
-                  email_label: 'Endereço de e-mail',
-                  password_label: 'Sua senha',
-                  email_input_placeholder: 'Seu endereço de e-mail',
-                  password_input_placeholder: 'Sua senha',
-                  button_label: 'Entrar',
-                  social_provider_text: 'Entrar com {{provider}}',
-                  link_text: 'Já tem uma conta? Entre',
-                },
-                sign_up: {
-                  email_label: 'Endereço de e-mail',
-                  password_label: 'Crie uma senha',
-                  email_input_placeholder: 'Seu endereço de e-mail',
-                  password_input_placeholder: 'Crie uma senha',
-                  button_label: 'Cadastrar',
-                  social_provider_text: 'Cadastrar com {{provider}}',
-                  link_text: 'Não tem uma conta? Cadastre-se',
-                },
-                forgotten_password: {
-                  email_label: 'Endereço de e-mail',
-                  email_input_placeholder: 'Seu endereço de e-mail',
-                  button_label: 'Enviar instruções de recuperação',
-                  link_text: 'Esqueceu sua senha?',
-                },
-              },
-            }}
-          />
-        </div>
+        <Card className="w-full">
+          <CardHeader>
+            <CardTitle className="text-2xl">Entrar</CardTitle>
+            <CardDescription>
+              Use seu email e senha para acessar sua conta.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleLogin}>
+              <div className="grid gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="seu@email.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="password">Senha</Label>
+                  <div className="relative">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                    </button>
+                  </div>
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Entrar"}
+                </Button>
+              </div>
+            </form>
+            <div className="mt-4 text-center text-sm">
+              Não tem uma conta?{" "}
+              <Link to="/signup" className="underline">
+                Cadastre-se
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
