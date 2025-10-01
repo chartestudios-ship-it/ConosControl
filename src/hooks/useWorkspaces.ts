@@ -27,10 +27,10 @@ export const useWorkspaces = (user: User | null) => {
     fetchWorkspaces();
   }, [fetchWorkspaces]);
 
-  const createWorkspace = async (name: string) => {
+  const createWorkspace = async (name: string): Promise<string | null> => {
     if (!user) {
       showError("Você precisa estar logado para criar um workspace.");
-      return;
+      return null;
     }
   
     const { data: workspaceData, error: workspaceError } = await supabase
@@ -42,7 +42,7 @@ export const useWorkspaces = (user: User | null) => {
     if (workspaceError || !workspaceData) {
       showError("Erro ao criar o workspace.");
       console.error(workspaceError);
-      return;
+      return null;
     }
   
     const { error: memberError } = await supabase
@@ -53,14 +53,14 @@ export const useWorkspaces = (user: User | null) => {
       showError("Erro ao adicionar você ao workspace.");
       console.error(memberError);
       // Consider rolling back workspace creation if member insertion fails
-      return;
+      return null;
     }
   
     showSuccess(`Workspace "${workspaceData.name}" criado com sucesso!`);
     
     await fetchWorkspaces();
-    setSelectedWorkspace(workspaceData.id);
     setIsCreateWorkspaceOpen(false);
+    return workspaceData.id;
   };
 
   return {

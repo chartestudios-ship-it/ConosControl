@@ -84,6 +84,13 @@ const Cronograma = () => {
     else showError('Erro ao sair. Tente novamente.');
   };
 
+  const handleCreateWorkspaceAndNavigate = async (name: string) => {
+    const newWorkspaceId = await createWorkspace(name);
+    if (newWorkspaceId) {
+      navigate(`/workspace/${newWorkspaceId}/settings`);
+    }
+  };
+
   const handlePrevDay = () => setSingleDate(d => { const n = new Date(d); n.setDate(n.getDate() - 1); return n; });
   const handleNextDay = () => setSingleDate(d => { const n = new Date(d); n.setDate(n.getDate() + 1); return n; });
   const formatarSegundos = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; const p = (n: number) => n.toString().padStart(2, '0'); return h > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`; };
@@ -122,7 +129,7 @@ const Cronograma = () => {
                   <Calendar className="w-6 h-6 text-blue-600" />
                   <span className="text-lg font-semibold">
                     {viewMode === 'all' && 'Todas as Tarefas'}
-                    {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}
+                    {viewMode === 'day' && singleDate.toLocaleString('pt-BR')}
                     {viewMode === 'range' && dateRange?.from && dateRange?.to && `${format(dateRange.from, 'dd/MM/yy')} - ${format(dateRange.to, 'dd/MM/yy')}`}
                     {viewMode === 'range' && (!dateRange?.from || !dateRange?.to) && 'Selecione um período'}
                   </span>
@@ -222,7 +229,7 @@ const Cronograma = () => {
         <CreateWorkspaceDialog
           isOpen={isCreateWorkspaceOpen}
           onOpenChange={setIsCreateWorkspaceOpen}
-          onCreateWorkspace={createWorkspace}
+          onCreateWorkspace={handleCreateWorkspaceAndNavigate}
         />
       </div>
       <AiAssistant
