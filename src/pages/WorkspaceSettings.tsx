@@ -1,35 +1,29 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import React, a from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { showSuccess, showError } from '@/utils/toast';
-import { Header } from '@/components/cronograma/Header';
-import { Workspace, Profile } from '@/components/cronograma/types';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Loader2, Settings, Users, Trash2, UserPlus, Send, ArrowLeft } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Loader2, Trash2, UserPlus, Crown, Copy, Check } from 'lucide-react';
+import { Workspace } from '@/components/cronograma/types';
+import { Badge } from '@/components/ui/badge';
 
 interface Member {
   id: string;
-  email: string;
-  first_name: string | null;
-  last_name: string | null;
-  avatar_url: string | null;
-  role: string;
-}
-
-interface Invite {
-  id: string;
-  email: string;
-  role: string;
+  role: 'owner' | 'member';
+  profiles: {
+    first_name: string | null;
+    last_name: string | null;
+    avatar_url: string | null;
+  } | null;
 }
 
 const WorkspaceSettings = () => {
@@ -37,352 +31,378 @@ const WorkspaceSettings = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [loading, setLoading] = useState(true);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [workspaceName, setWorkspaceName] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = useState(false);
-  
   const [members, setMembers] = useState<Member[]>([]);
-  const [invites, setInvites] = useState<Invite[]>([]);
-  const [newInviteEmail, setNewInviteEmail] = useState('');
-  const [newInviteRole, setNewInviteRole] = useState('member');
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
   const [isInviting, setIsInviting] = useState(false);
+  const [inviteLink, setInviteLink] = useState('');
+  const [copied, setCopied] = useState(false);
 
-  const fetchWorkspaceData = useCallback(async () => {
-    if (!user || !workspaceId) return;
+  const canManage = useMemo(() => {
+    if (!user || !workspace) return false;
+    const currentUserMember = members.find(m => m.id === user.id);
+    return currentUserMember?.role === 'owner' || workspace.owner_id === user.id;
+  }, [user, workspace, members]);
 
-    // Fetch workspace details and user's role in it
+  const fetchWorkspace = async () => {
+    if (!workspaceId) return;
     const { data, error } = await supabase
-      .from('workspace_members')
-      .select('role, workspaces(*)')
-      .eq('user_id', user.id)
-      .eq('workspace_id', workspaceId)
+      .from('workspaces')
+      .select('*')
+      .eq('id', workspaceId)
       .single();
 
-    if (error || !data) {
-      showError("Você não tem acesso a este workspace ou ele não existe.");
+    if (error) {
+      showError('Erro ao buscar dados do workspace.');
       navigate('/cronograma');
-      return;
+    } else {
+      setWorkspace(data as Workspace);
     }
-    
-    const ws = data.workspaces as Workspace;
-    setWorkspace(ws);
-    setWorkspaceName(ws.name);
-    setUserRole(data.role);
+  };
 
-    // Fetch members
-    const { data: membersData, error: membersError } = await supabase
+  const fetchMembers = async () => {
+    if (!workspaceId) return;
+    const { data, error } = await supabase
       .from('workspace_members')
-      .select('role, profiles(id, email, first_name, last_name, avatar_url)')
+      .select(`
+        role,
+        user_id,
+        profiles (
+          first_name,
+          last_name,
+          avatar_url
+        )
+      `)
       .eq('workspace_id', workspaceId);
 
-    if (membersError) {
-      showError("Erro ao buscar membros.");
+    if (error) {
+      showError('Erro ao buscar membros do workspace.');
     } else {
-      const formattedMembers = membersData.map(m => ({
-        ...(m.profiles as any),
+      const formattedMembers = data.map(m => ({
+        id: m.user_id,
         role: m.role,
-      }));
+        profiles: m.profiles
+      })) as Member[];
       setMembers(formattedMembers);
     }
-
-    // Fetch invites
-    const { data: invitesData, error: invitesError } = await supabase
-      .from('workspace_invites')
-      .select('id, email, role')
-      .eq('workspace_id', workspaceId);
-    
-    if (invitesError) {
-      showError("Erro ao buscar convites pendentes.");
-    } else {
-      setInvites(invitesData);
-    }
-
-  }, [user, workspaceId, navigate]);
+  };
 
   useEffect(() => {
     setLoading(true);
-    fetchWorkspaceData().finally(() => setLoading(false));
-  }, [fetchWorkspaceData]);
+    Promise.all([fetchWorkspace(), fetchMembers()]).finally(() => setLoading(false));
+  }, [workspaceId]);
 
-  const handleUpdateWorkspaceName = async () => {
-    if (!workspace || !workspaceName.trim() || workspaceName.trim() === workspace.name) return;
-    setIsSaving(true);
+  const handleUpdateWorkspace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspace || !workspace.name.trim()) {
+      showError('O nome do workspace não pode estar vazio.');
+      return;
+    }
+    setIsSubmitting(true);
     const { error } = await supabase
       .from('workspaces')
-      .update({ name: workspaceName.trim() })
+      .update({ name: workspace.name })
       .eq('id', workspace.id);
-    
+
     if (error) {
-      showError("Erro ao atualizar o nome do workspace.");
+      showError('Erro ao atualizar o workspace.');
     } else {
-      showSuccess("Nome do workspace atualizado!");
-      setWorkspace(prev => prev ? { ...prev, name: workspaceName.trim() } : null);
+      showSuccess('Workspace atualizado com sucesso!');
     }
-    setIsSaving(false);
+    setIsSubmitting(false);
   };
 
   const handleDeleteWorkspace = async () => {
     if (!workspace) return;
-    setIsDeleting(true);
-    const { error } = await supabase.from('workspaces').delete().eq('id', workspace.id);
+    setIsSubmitting(true);
+    const { error } = await supabase.rpc('delete_workspace', { p_workspace_id: workspace.id });
+    
     if (error) {
-      showError("Erro ao excluir o workspace.");
-      setIsDeleting(false);
+      showError(`Erro ao deletar o workspace: ${error.message}`);
+      setIsSubmitting(false);
     } else {
-      showSuccess("Workspace excluído com sucesso.");
+      showSuccess('Workspace deletado com sucesso.');
       navigate('/cronograma');
     }
   };
 
   const handleInviteMember = async () => {
-    if (!workspace || !newInviteEmail.trim() || !user) return;
+    if (!inviteEmail.trim() || !workspaceId) return;
     setIsInviting(true);
 
-    // Check if user is already a member
-    if (members.some(m => m.email === newInviteEmail.trim())) {
-      showError("Este usuário já é um membro do workspace.");
+    const { data: existingUser, error: userError } = await supabase
+      .from('users')
+      .select('id')
+      .eq('email', inviteEmail.trim())
+      .single();
+
+    if (userError || !existingUser) {
+      showError('Usuário não encontrado. Por favor, peça para que ele crie uma conta primeiro.');
       setIsInviting(false);
       return;
     }
 
-    // Check if user is already invited
-    if (invites.some(i => i.email === newInviteEmail.trim())) {
-      showError("Um convite para este email já está pendente.");
-      setIsInviting(false);
-      return;
-    }
+    const { error: inviteError } = await supabase
+      .from('workspace_members')
+      .insert({
+        workspace_id: workspaceId,
+        user_id: existingUser.id,
+        role: 'member'
+      });
 
-    const { error } = await supabase.from('workspace_invites').insert({
-      workspace_id: workspace.id,
-      email: newInviteEmail.trim(),
-      role: newInviteRole,
-      invited_by: user.id,
-    });
-
-    if (error) {
-      showError("Erro ao enviar convite.");
+    if (inviteError) {
+      if (inviteError.code === '23505') { // unique constraint violation
+        showError('Este usuário já é membro do workspace.');
+      } else {
+        showError('Erro ao convidar o membro.');
+      }
     } else {
-      showSuccess("Convite enviado!");
-      setNewInviteEmail('');
-      fetchWorkspaceData(); // Refresh invites
+      showSuccess('Membro convidado com sucesso!');
+      setInviteEmail('');
+      fetchMembers();
     }
     setIsInviting(false);
   };
 
-  const handleCancelInvite = async (inviteId: string) => {
-    const { error } = await supabase.from('workspace_invites').delete().eq('id', inviteId);
+  const handleGenerateInviteLink = async () => {
+    if (!workspaceId) return;
+    const { data, error } = await supabase.functions.invoke('generate-invite-link', {
+      body: { workspaceId },
+    });
     if (error) {
-      showError("Erro ao cancelar convite.");
+      showError('Erro ao gerar o link de convite.');
     } else {
-      showSuccess("Convite cancelado.");
-      fetchWorkspaceData(); // Refresh invites
+      setInviteLink(data.inviteLink);
+      showSuccess('Link de convite gerado!');
     }
   };
 
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(inviteLink);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const handleRemoveMember = async (memberId: string) => {
-    if (!workspace || !user) return;
-    if (memberId === user.id) {
-      showError("Você não pode remover a si mesmo. Use a opção 'Sair do Workspace'.");
-      return;
-    }
-    const { error } = await supabase.from('workspace_members').delete()
-      .eq('workspace_id', workspace.id)
+    if (!workspaceId) return;
+    const { error } = await supabase
+      .from('workspace_members')
+      .delete()
+      .eq('workspace_id', workspaceId)
       .eq('user_id', memberId);
-    
+
     if (error) {
-      showError("Erro ao remover membro.");
+      showError('Erro ao remover membro.');
     } else {
-      showSuccess("Membro removido.");
-      fetchWorkspaceData(); // Refresh members
+      showSuccess('Membro removido com sucesso.');
+      fetchMembers();
+    }
+  };
+
+  const handleChangeRole = async (memberId: string, newRole: 'owner' | 'member') => {
+    if (!workspaceId) return;
+    const { error } = await supabase
+      .from('workspace_members')
+      .update({ role: newRole })
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', memberId);
+
+    if (error) {
+      showError('Erro ao alterar a função do membro.');
+    } else {
+      showSuccess('Função alterada com sucesso.');
+      fetchMembers();
     }
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="w-12 h-12 text-blue-600 animate-spin" /></div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
+      </div>
+    );
   }
 
   if (!workspace) {
-    return <div className="min-h-screen flex items-center justify-center bg-gray-50">Workspace não encontrado.</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <p>Workspace não encontrado.</p>
+      </div>
+    );
   }
-
-  const canManage = userRole === 'owner' || userRole === 'admin';
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-6">
-          <Button variant="ghost" onClick={() => navigate('/cronograma')} className="text-sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Voltar para o Cronograma
-          </Button>
-        </div>
-        <header className="mb-8">
-          <h1 className="text-4xl font-bold text-black">Gerenciar Workspace</h1>
-          <p className="text-lg text-gray-600">{workspace.name}</p>
-        </header>
+      <div className="max-w-4xl mx-auto space-y-8">
+        <Button variant="outline" onClick={() => navigate('/cronograma')}>
+          &larr; Voltar para o Cronograma
+        </Button>
 
-        <Tabs defaultValue="members">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
-            <TabsTrigger value="members" className="flex items-center gap-2"><Users className="w-4 h-4" />Membros</TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2"><Settings className="w-4 h-4" />Configurações</TabsTrigger>
-          </TabsList>
+        <Card>
+          <CardHeader>
+            <CardTitle>Configurações do Workspace</CardTitle>
+            <CardDescription>Gerencie o nome e outras configurações do seu workspace.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUpdateWorkspace} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="workspace-name">Nome do Workspace</Label>
+                <Input
+                  id="workspace-name"
+                  value={workspace.name}
+                  onChange={(e) => setWorkspace({ ...workspace, name: e.target.value })}
+                  disabled={!canManage || isSubmitting}
+                />
+              </div>
+              {canManage && (
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Salvar Alterações'}
+                </Button>
+              )}
+            </form>
+          </CardContent>
+        </Card>
 
-          <TabsContent value="members">
-            <Card>
-              <CardHeader>
-                <CardTitle>Gerenciar Membros</CardTitle>
-                <CardDescription>Convide, visualize e gerencie os membros do seu workspace.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-8">
-                {canManage && (
-                  <div className="p-4 border rounded-lg bg-gray-50">
-                    <h3 className="font-semibold mb-2 text-gray-800">Convidar novo membro</h3>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <Input
-                        type="email"
-                        placeholder="Email do novo membro"
-                        value={newInviteEmail}
-                        onChange={(e) => setNewInviteEmail(e.target.value)}
-                        className="flex-grow"
-                      />
-                      <Select value={newInviteRole} onValueChange={setNewInviteRole}>
-                        <SelectTrigger className="w-full sm:w-[120px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="member">Membro</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button onClick={handleInviteMember} disabled={isInviting || !newInviteEmail.trim()}>
-                        {isInviting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        <span className="ml-2">Convidar</span>
-                      </Button>
-                    </div>
-                  </div>
-                )}
+        {canManage && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Convidar Membros</CardTitle>
+              <CardDescription>Adicione novos membros ao seu workspace por email ou link.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Input
+                  type="email"
+                  placeholder="email@exemplo.com"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  disabled={isInviting}
+                />
+                <Button onClick={handleInviteMember} disabled={isInviting || !inviteEmail.trim()}>
+                  {isInviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+                  <span className="ml-2 hidden sm:inline">Convidar</span>
+                </Button>
+              </div>
+              <div className="relative flex items-center justify-center">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-muted-foreground">OU</span>
+                </div>
+              </div>
+              {!inviteLink ? (
+                <Button variant="outline" className="w-full" onClick={handleGenerateInviteLink}>
+                  Gerar Link de Convite
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Input value={inviteLink} readOnly />
+                  <Button size="icon" variant="ghost" onClick={copyToClipboard}>
+                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
-                <div>
-                  <h3 className="font-semibold mb-4 text-gray-800">Membros Atuais ({members.length})</h3>
-                  <div className="space-y-3">
-                    {members.map(member => (
-                      <div key={member.id} className="flex items-center justify-between p-3 bg-white border rounded-md">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-9 w-9">
-                            <AvatarImage src={member.avatar_url || ''} />
-                            <AvatarFallback>{(member.first_name?.[0] || member.email[0]).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <p className="font-medium text-sm">{member.first_name ? `${member.first_name} ${member.last_name || ''}`.trim() : 'Novo Usuário'}</p>
-                            <p className="text-xs text-gray-500">{member.email}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Membros</CardTitle>
+            <CardDescription>Veja quem faz parte deste workspace.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-4">
+              {members.map(member => (
+                <li key={member.id} className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <Avatar>
+                      <AvatarImage src={member.profiles?.avatar_url || undefined} />
+                      <AvatarFallback>{member.profiles?.first_name?.[0] || 'U'}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-medium">{member.profiles?.first_name || 'Usuário'}</p>
+                      <div className="flex items-center gap-2">
                           <Badge variant={member.role === 'owner' ? 'default' : 'secondary'}>{member.role === 'owner' ? 'Proprietário' : 'Membro'}</Badge>
                           {canManage && user?.id !== member.id && member.role !== 'owner' && (
-                            <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-700" onClick={() => handleRemoveMember(member.id)}>
-                              Remover
-                            </Button>
+                            <Select onValueChange={(newRole) => handleChangeRole(member.id, newRole as 'owner' | 'member')}>
+                              <SelectTrigger className="h-7 text-xs">
+                                <SelectValue placeholder="Alterar função" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="member">Membro</SelectItem>
+                                <SelectItem value="owner">Proprietário</SelectItem>
+                              </SelectContent>
+                            </Select>
                           )}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {invites.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold mb-4 text-gray-800">Convites Pendentes ({invites.length})</h3>
-                    <div className="space-y-3">
-                      {invites.map(invite => (
-                        <div key={invite.id} className="flex items-center justify-between p-3 bg-white border rounded-md">
-                          <div>
-                            <p className="font-medium text-sm">{invite.email}</p>
-                            <p className="text-xs text-gray-500">Convidado como: {invite.role === 'admin' ? 'Admin' : 'Membro'}</p>
-                          </div>
-                          {canManage && (
-                            <Button variant="ghost" size="sm" className="text-gray-600 hover:text-gray-800" onClick={() => handleCancelInvite(invite.id)}>
-                              Cancelar
-                            </Button>
-                          )}
-                        </div>
-                      ))}
                     </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
+                  {canManage && user?.id !== member.id && member.role !== 'owner' && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Esta ação não pode ser desfeita. Isso removerá permanentemente o membro do workspace.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleRemoveMember(member.id)} className="bg-red-500 hover:bg-red-600">
+                            Remover
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                  {member.role === 'owner' && <Crown className="w-5 h-5 text-yellow-500" />}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
 
-          <TabsContent value="settings">
-            <Card>
-              <CardHeader>
-                <CardTitle>Configurações do Workspace</CardTitle>
-                <CardDescription>Gerencie as configurações gerais do seu workspace.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="workspaceName">Nome do Workspace</Label>
-                  <Input
-                    id="workspaceName"
-                    value={workspaceName}
-                    onChange={(e) => setWorkspaceName(e.target.value)}
-                    disabled={userRole !== 'owner'}
-                  />
-                  {userRole !== 'owner' && <p className="text-xs text-gray-500">Apenas o proprietário pode alterar o nome.</p>}
-                </div>
-                <Button onClick={handleUpdateWorkspaceName} disabled={isSaving || userRole !== 'owner'}>
-                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Salvar Alterações
-                </Button>
-              </CardContent>
-            </Card>
-
-            {userRole === 'owner' && (
-              <Card className="mt-6 border-red-500">
-                <CardHeader>
-                  <CardTitle className="text-red-700">Zona de Perigo</CardTitle>
-                  <CardDescription>Estas ações são destrutivas e não podem ser desfeitas.</CardDescription>
-                </CardHeader>
-                <CardContent className="flex justify-between items-center">
-                  <div>
-                    <p className="font-semibold">Excluir este workspace</p>
-                    <p className="text-sm text-gray-600">Todo o conteúdo, tarefas e membros serão removidos permanentemente.</p>
-                  </div>
-                  <Button variant="destructive" onClick={() => setConfirmDeleteDialogOpen(true)}>
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Excluir Workspace
+        {canManage && (
+          <Card className="border-red-500">
+            <CardHeader>
+              <CardTitle className="text-red-600">Zona de Perigo</CardTitle>
+              <CardDescription>Ações destrutivas que não podem ser desfeitas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" disabled={isSubmitting}>
+                    Deletar Workspace
                   </Button>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Esta ação não pode ser desfeita. Isso deletará permanentemente o workspace e todos os seus dados, incluindo tarefas, anotações e metas.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteWorkspace} className="bg-red-600 hover:bg-red-700">
+                      {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sim, deletar workspace'}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </CardContent>
+          </Card>
+        )}
       </div>
-
-      <Dialog open={isConfirmDeleteDialogOpen} onOpenChange={setConfirmDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Você tem certeza absoluta?</DialogTitle>
-            <DialogDescription>
-              Esta ação não pode ser desfeita. Isso excluirá permanentemente o workspace
-              <span className="font-bold"> {workspace.name}</span> e removerá todos os dados associados.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmDeleteDialogOpen(false)}>Cancelar</Button>
-            <Button variant="destructive" onClick={handleDeleteWorkspace} disabled={isDeleting}>
-              {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Sim, excluir workspace
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
