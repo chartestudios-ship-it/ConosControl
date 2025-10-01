@@ -42,6 +42,24 @@ export interface Goal {
   workspace_id: string | null;
 }
 
+export interface Habit {
+  id: string;
+  name: string;
+  description: string | null;
+  frequency_type: 'daily' | 'weekly';
+  frequency_days: number[] | null;
+  workspace_id: string | null;
+  entries: HabitEntry[];
+  user_id: string;
+}
+
+export interface HabitEntry {
+  id: string;
+  habit_id: string;
+  entry_date: string;
+  completed: boolean;
+}
+
 export interface Relatorio {
   periodo: string;
   totalTarefas: number;

@@ -1,18 +1,16 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, PlusCircle, Settings, Users, LogOut as LogOutIcon } from 'lucide-react';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectGroup, SelectLabel } from '@/components/ui/select';
+import { useNavigate } from 'react-router-dom';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { PlusCircle, Settings, LogOut, User, Users } from 'lucide-react';
 import { Profile, Workspace } from './types';
-import { User } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
-import { showError, showSuccess } from '@/utils/toast';
+import { User as SupabaseUser } from '@supabase/supabase-js';
 
 interface HeaderProps {
   profile: Profile | null;
-  user: User | null;
+  user: SupabaseUser | null;
   workspaces: Workspace[];
   selectedWorkspace: string;
   onWorkspaceChange: (value: string) => void;
@@ -30,90 +28,85 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenCreateWorkspace,
 }) => {
   const navigate = useNavigate();
-
-  const handleLeaveWorkspace = async () => {
-    if (!user || selectedWorkspace === 'personal') return;
-
-    if (!window.confirm("Você tem certeza que deseja sair deste workspace?")) return;
-
-    const { error } = await supabase.from('workspace_members')
-      .delete()
-      .eq('workspace_id', selectedWorkspace)
-      .eq('user_id', user.id);
-
-    if (error) {
-      showError("Erro ao sair do workspace.");
-    } else {
-      showSuccess("Você saiu do workspace.");
-      onWorkspaceChange('personal'); // Switch back to personal
-      // We might need a function to refresh the workspace list here
-    }
-  };
-
-  const isTeamWorkspaceSelected = selectedWorkspace !== 'personal';
+  const selectedWorkspaceName = selectedWorkspace === 'personal'
+    ? 'Pessoal'
+    : workspaces.find(ws => ws.id === selectedWorkspace)?.name || 'Equipe';
 
   return (
-    <header className="flex justify-between items-center mb-6 md:mb-8">
-      <div className="flex items-center gap-2">
-        <h1 className="text-4xl font-bold text-black hidden sm:block">Cronos Control</h1>
-        <h1 className="text-4xl font-bold text-black sm:hidden">CC</h1>
-        <div className="flex items-center gap-1">
+    <header className="flex items-center justify-between mb-6 pb-4 border-b">
+      <div className="flex items-center gap-4">
+        <img src="/logo.png" alt="Cronos Control Logo" className="h-10 w-10" />
+        <div className="flex items-center gap-2">
           <Select value={selectedWorkspace} onValueChange={onWorkspaceChange}>
-            <SelectTrigger className="w-[180px] sm:w-[200px]">
-              <SelectValue placeholder="Selecione o workspace" />
+            <SelectTrigger className="w-[180px]">
+              <SelectValue>
+                <div className="flex items-center gap-2">
+                  {selectedWorkspace === 'personal' ? <User className="w-4 h-4" /> : <Users className="w-4 h-4" />}
+                  <span>{selectedWorkspaceName}</span>
+                </div>
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Pessoal</SelectLabel>
-                <SelectItem value="personal">Meu Workspace</SelectItem>
-              </SelectGroup>
-              <SelectGroup>
-                <SelectLabel>Equipes</SelectLabel>
-                {workspaces.map(ws => (
-                  <SelectItem key={ws.id} value={ws.id}>{ws.name}</SelectItem>
-                ))}
-                <Button variant="ghost" className="w-full justify-start pl-2 mt-1 text-sm" onClick={onOpenCreateWorkspace}>
-                  <PlusCircle className="w-4 h-4 mr-2" /> Criar Workspace
-                </Button>
-              </SelectGroup>
+              <SelectItem value="personal">
+                <div className="flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  <span>Pessoal</span>
+                </div>
+              </SelectItem>
+              {workspaces.map(ws => (
+                <SelectItem key={ws.id} value={ws.id}>
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4" />
+                    <span>{ws.name}</span>
+                  </div>
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          {isTeamWorkspaceSelected && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Settings className="w-5 h-5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => navigate(`/workspace/${selectedWorkspace}/settings`)}>
-                  <Users className="w-4 h-4 mr-2" />
-                  Gerenciar Membros
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLeaveWorkspace} className="text-red-600 focus:text-red-600">
-                  <LogOutIcon className="w-4 h-4 mr-2" />
-                  Sair do Workspace
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {selectedWorkspace !== 'personal' && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate(`/workspace/${selectedWorkspace}/settings`)}
+              aria-label="Configurações do Workspace"
+            >
+              <Settings className="w-5 h-5" />
+            </Button>
           )}
         </div>
       </div>
       <div className="flex items-center gap-4">
-        <Link to="/profile" className="flex items-center gap-3 text-right hover:bg-gray-100 p-2 rounded-md transition-colors">
-          <div className="hidden sm:block">
-            <p className="font-semibold text-sm text-gray-800">{profile?.firstName || user?.email?.split('@')[0]}</p>
-            <p className="text-xs text-gray-500">Ver Perfil</p>
-          </div>
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={profile?.avatarUrl} alt="User avatar" />
-            <AvatarFallback>{(profile?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase()}</AvatarFallback>
-          </Avatar>
-        </Link>
-        <Button variant="outline" size="icon" onClick={onLogout} aria-label="Sair">
-          <LogOut className="w-4 h-4" />
+        <Button variant="outline" size="sm" onClick={onOpenCreateWorkspace}>
+          <PlusCircle className="w-4 h-4 mr-2" />
+          Criar Equipe
         </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={profile?.avatarUrl || undefined} alt="Avatar" />
+                <AvatarFallback>{profile?.firstName?.[0] || 'U'}</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{`${profile?.firstName || ''} ${profile?.lastName || ''}`.trim() || 'Usuário'}</p>
+                <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => navigate('/profile')}>
+              <User className="mr-2 h-4 w-4" />
+              <span>Perfil</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={onLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>Sair</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

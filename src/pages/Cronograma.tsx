@@ -24,6 +24,7 @@ import { ReportDashboard } from '@/components/cronograma/ReportDashboard';
 import { EditTaskDialog } from '@/components/cronograma/EditTaskDialog';
 import { CreateWorkspaceDialog } from '@/components/cronograma/CreateWorkspaceDialog';
 import { GoalsTab } from '@/components/cronograma/GoalsTab';
+import { HabitsTab } from '@/components/cronograma/HabitsTab';
 
 const Cronograma = () => {
   const { user } = useAuth();
@@ -621,7 +622,7 @@ const Cronograma = () => {
           </TabsContent>
 
           <TabsContent value="habitos">
-            {/* Placeholder for the Habits module */}
+            <HabitsTab selectedWorkspace={selectedWorkspace} />
           </TabsContent>
 
           <TabsContent value="anotacoes">
