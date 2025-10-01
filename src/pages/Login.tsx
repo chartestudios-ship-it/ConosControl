@@ -14,12 +14,9 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <div className="w-full max-w-md">
-        <img
-          src="https://see.fontimg.com/api/rf5/R9LxM/Y2FmZjJjNzhhOWJiNGY2ODhiZGM2MmQ1NGE4YmJjYzUudHRm/Q29ub3MgQ29udHJvbA/solderwood-regular.png?r=fs&h=65&w=1000&fg=000000&bg=FFF5F5&tb=1&s=65"
-          alt="Conos Controlo Logo"
-          className="mx-auto mb-6 max-w-full h-auto"
-          style={{ maxWidth: '300px' }}
-        />
+        <h1 className="font-silkscreen text-5xl font-bold text-black text-center mb-6">
+          Conos Control
+        </h1>
         <div className="bg-white p-8 rounded-xl shadow-md border">
           <Auth
             supabaseClient={supabase}

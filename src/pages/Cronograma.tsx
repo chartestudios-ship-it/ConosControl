@@ -657,11 +657,9 @@ const Cronograma = () => {
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         <header className="flex justify-between items-center mb-6 md:mb-8">
-          <img
-            src="https://see.fontimg.com/api/rf5/R9LxM/Y2FmZjJjNzhhOWJiNGY2ODhiZGM2MmQ1NGE4YmJjYzUudHRm/Q29ub3MgQ29udHJvbA/solderwood-regular.png?r=fs&h=50&w=800&fg=000000&bg=FFF5F5&tb=1&s=50"
-            alt="Conos Controlo Logo"
-            className="h-10"
-          />
+          <h1 className="font-silkscreen text-4xl font-bold text-black">
+            Conos Control
+          </h1>
           <div className="flex items-center gap-4">
             <Link to="/profile" className="flex items-center gap-3 text-right hover:bg-gray-100 p-2 rounded-md transition-colors">
               <div className="hidden sm:block">
