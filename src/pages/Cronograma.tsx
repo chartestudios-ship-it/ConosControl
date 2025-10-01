@@ -160,12 +160,17 @@ const Cronograma = () => {
     from: new Date(new Date().setDate(new Date().getDate() - 7)),
     to: new Date(),
   });
+  const [isRangePopoverOpen, setRangePopoverOpen] = useState(false);
+  const [tempDateRange, setTempDateRange] = useState<DateRange | undefined>(dateRange);
 
   const [reportPeriod, setReportPeriod] = useState('7');
   const [customReportDateRange, setCustomReportDateRange] = useState<DateRange | undefined>({
     from: new Date(new Date().setDate(new Date().getDate() - 6)),
     to: new Date(),
   });
+  const [isReportRangePopoverOpen, setReportRangePopoverOpen] = useState(false);
+  const [tempCustomReportDateRange, setTempCustomReportDateRange] = useState<DateRange | undefined>(customReportDateRange);
+
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [activeTimer, setActiveTimer] = useState<{ taskId: string; date: string } | null>(null);
   const [tick, setTick] = useState(0);
@@ -764,14 +769,27 @@ const Cronograma = () => {
                         </SelectContent>
                       </Select>
                       {viewMode === 'range' && (
-                        <Popover>
+                        <Popover open={isRangePopoverOpen} onOpenChange={(open) => {
+                          if (open) setTempDateRange(dateRange);
+                          setRangePopoverOpen(open);
+                        }}>
                           <PopoverTrigger asChild>
                             <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !dateRange && "text-muted-foreground")}>
                               <Calendar className="mr-2 h-4 w-4" />
                               {dateRange?.from ? (dateRange.to ? (`${format(dateRange.from, "dd/MM/yyyy")} - ${format(dateRange.to, "dd/MM/yyyy")}`) : format(dateRange.from, "dd/MM/yyyy")) : (<span>Selecione um período</span>)}
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0"><CalendarComponent mode="range" selected={dateRange} onSelect={setDateRange} initialFocus /></PopoverContent>
+                          <PopoverContent className="w-auto p-0">
+                            <CalendarComponent mode="range" selected={tempDateRange} onSelect={setTempDateRange} initialFocus />
+                            <div className="p-2 border-t">
+                              <Button className="w-full" onClick={() => {
+                                setDateRange(tempDateRange);
+                                setRangePopoverOpen(false);
+                              }}>
+                                Aplicar
+                              </Button>
+                            </div>
+                          </PopoverContent>
                         </Popover>
                       )}
                     </div>
@@ -981,7 +999,10 @@ const Cronograma = () => {
                       </SelectContent>
                     </Select>
                     {reportPeriod === 'custom' && (
-                      <Popover>
+                      <Popover open={isReportRangePopoverOpen} onOpenChange={(open) => {
+                        if (open) setTempCustomReportDateRange(customReportDateRange);
+                        setReportRangePopoverOpen(open);
+                      }}>
                         <PopoverTrigger asChild>
                           <Button variant={"outline"} className={cn("w-full justify-start text-left font-normal", !customReportDateRange && "text-muted-foreground")}>
                             <Calendar className="mr-2 h-4 w-4" />
@@ -989,7 +1010,15 @@ const Cronograma = () => {
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-auto p-0">
-                          <CalendarComponent mode="range" selected={customReportDateRange} onSelect={setCustomReportDateRange} initialFocus />
+                          <CalendarComponent mode="range" selected={tempCustomReportDateRange} onSelect={setTempCustomReportDateRange} initialFocus />
+                          <div className="p-2 border-t">
+                            <Button className="w-full" onClick={() => {
+                              setCustomReportDateRange(tempCustomReportDateRange);
+                              setReportRangePopoverOpen(false);
+                            }}>
+                              Aplicar
+                            </Button>
+                          </div>
                         </PopoverContent>
                       </Popover>
                     )}
