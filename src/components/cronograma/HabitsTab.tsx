@@ -171,6 +171,7 @@ export const HabitsTab: React.FC = () => {
                 selected={currentDate}
                 onSelect={(date) => date && setCurrentDate(date)}
                 initialFocus
+                locale={ptBR}
               />
             </PopoverContent>
           </Popover>
