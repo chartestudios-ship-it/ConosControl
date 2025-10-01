@@ -1,6 +1,0 @@
-name = "cronos-control"
-compatibility_date = "2024-07-25"
-
-# This tells Cloudflare's deployment tool where to find your built website files.
-[site]
-bucket = "./dist"
