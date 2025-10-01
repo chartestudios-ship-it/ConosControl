@@ -206,7 +206,7 @@ export const HabitsTab: React.FC = () => {
                               <Button
                                 variant={isCompleted ? 'default' : 'outline'}
                                 size="icon"
-                                className={`h-8 w-8 rounded-full ${isCompleted ? 'bg-green-500 hover:bg-green-600' : ''}`}
+                                className={`h-8 w-8 rounded-full ${isCompleted ? 'bg-green-500 hover:bg-green-600' : 'border-slate-300 hover:bg-slate-100'}`}
                                 onClick={() => handleToggleEntry(habit, day)}
                               >
                                 {isCompleted && <Check className="w-5 h-5" />}
