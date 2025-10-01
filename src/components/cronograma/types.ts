@@ -96,7 +96,7 @@ export const priorities = [
 ];
 
 export const priorityConfig = {
-  alta: { label: 'Alta', color: 'bg-red-500', badge: 'bg-red-100 text-red-800 border-red-200' },
-  media: { label: 'Média', color: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
-  baixa: { label: 'Baixa', color: 'bg-green-500', badge: 'bg-green-100 text-green-800 border-green-200' },
+  alta: { label: 'Alta', color: 'bg-red-500', badge: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800' },
+  media: { label: 'Média', color: 'bg-yellow-500', badge: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800' },
+  baixa: { label: 'Baixa', color: 'bg-green-500', badge: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800' },
 };
