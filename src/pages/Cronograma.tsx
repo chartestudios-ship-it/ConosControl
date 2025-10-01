@@ -19,14 +19,12 @@ import { NoteForm } from '@/components/cronograma/NoteForm';
 import { NoteList } from '@/components/cronograma/NoteList';
 import { ReportDashboard } from '@/components/cronograma/ReportDashboard';
 import { EditTaskDialog } from '@/components/cronograma/EditTaskDialog';
-import { CreateWorkspaceDialog } from '@/components/cronograma/CreateWorkspaceDialog';
 import { GoalsTab } from '@/components/cronograma/GoalsTab';
 import { HabitsTab } from '@/components/cronograma/HabitsTab';
 import { AiAssistant } from '@/components/AiAssistant';
 
 // Custom Hooks
 import { useProfile } from '@/hooks/useProfile';
-import { useWorkspaces } from '@/hooks/useWorkspaces';
 import { useGoals } from '@/hooks/useGoals';
 import { useTasks } from '@/hooks/useTasks';
 import { useNotes } from '@/hooks/useNotes';
@@ -40,28 +38,20 @@ const Cronograma = () => {
 
   // State & Logic Hooks
   const { profile } = useProfile(user);
-  const {
-    workspaces,
-    selectedWorkspace,
-    setSelectedWorkspace,
-    isCreateWorkspaceOpen,
-    setIsCreateWorkspaceOpen,
-    createWorkspace,
-  } = useWorkspaces(user);
   
   const {
     tarefas, setTarefas, novaTarefa, setNovaTarefa, tarefaEmEdicao, setTarefaEmEdicao,
     filtro, setFiltro, viewMode, setViewMode, singleDate, setSingleDate, dateRange, setDateRange,
     adicionarTarefa, salvarEdicao, toggleConclusao, removerTarefa, tarefasPorData,
-  } = useTasks(user, selectedWorkspace);
+  } = useTasks(user);
 
-  const { goals } = useGoals(user, selectedWorkspace);
+  const { goals } = useGoals(user);
 
   const {
     anotacoes, setAnotacoes, novaAnotacao, setNovaAnotacao, arquivosAnexo, setArquivosAnexo,
     isUploading, editandoAnotacao, setEditandoAnotacao, conteudoEditando, setConteudoEditando,
     adicionarAnotacao, salvarEdicaoAnotacao, removerAnotacao,
-  } = useNotes(user, selectedWorkspace);
+  } = useNotes(user);
 
   const { activeTimer, handleTimerToggle } = useTimer(tarefas, setTarefas);
   const {
@@ -70,8 +60,8 @@ const Cronograma = () => {
   } = useReports(tarefas);
 
   const {
-    handleCreateTaskFromAI, handleCreateNoteFromAI,
-  } = useAiAssistant({ user, selectedWorkspace, setTarefas, setAnotacoes });
+    isAiLoading, handleAiSuggestion, handleCreateTaskFromAI, handleCreateNoteFromAI,
+  } = useAiAssistant({ user, setTarefas, setAnotacoes, novaTarefa, setNovaTarefa });
 
   // Constants
   const categorias = ['Trabalho', 'Estudo', 'Pessoal', 'Saúde', 'Lazer'];
@@ -82,13 +72,6 @@ const Cronograma = () => {
     const { error } = await supabase.auth.signOut();
     if (!error) navigate('/login');
     else showError('Erro ao sair. Tente novamente.');
-  };
-
-  const handleCreateWorkspaceAndNavigate = async (name: string) => {
-    const newWorkspaceId = await createWorkspace(name);
-    if (newWorkspaceId) {
-      navigate(`/workspace/${newWorkspaceId}/settings`);
-    }
   };
 
   const handlePrevDay = () => setSingleDate(d => { const n = new Date(d); n.setDate(n.getDate() - 1); return n; });
@@ -105,11 +88,7 @@ const Cronograma = () => {
         <Header
           profile={profile}
           user={user}
-          workspaces={workspaces}
-          selectedWorkspace={selectedWorkspace}
-          onWorkspaceChange={setSelectedWorkspace}
           onLogout={handleLogout}
-          onOpenCreateWorkspace={() => setIsCreateWorkspaceOpen(true)}
         />
 
         <Tabs defaultValue="cronograma" className="w-full">
@@ -152,6 +131,8 @@ const Cronograma = () => {
                   novaTarefa={novaTarefa}
                   onNovaTarefaChange={setNovaTarefa}
                   onAddTask={adicionarTarefa}
+                  onAiSuggestion={handleAiSuggestion}
+                  isAiLoading={isAiLoading}
                   categorias={categorias}
                   goals={goals}
                 />
@@ -172,8 +153,8 @@ const Cronograma = () => {
             </div>
           </TabsContent>
 
-          <TabsContent value="metas"><GoalsTab selectedWorkspace={selectedWorkspace} /></TabsContent>
-          <TabsContent value="habitos"><HabitsTab selectedWorkspace={selectedWorkspace} /></TabsContent>
+          <TabsContent value="metas"><GoalsTab /></TabsContent>
+          <TabsContent value="habitos"><HabitsTab /></TabsContent>
 
           <TabsContent value="anotacoes">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -222,12 +203,6 @@ const Cronograma = () => {
           onSalvarEdicao={salvarEdicao}
           categorias={categorias}
           goals={goals}
-        />
-
-        <CreateWorkspaceDialog
-          isOpen={isCreateWorkspaceOpen}
-          onOpenChange={setIsCreateWorkspaceOpen}
-          onCreateWorkspace={handleCreateWorkspaceAndNavigate}
         />
       </div>
       <AiAssistant

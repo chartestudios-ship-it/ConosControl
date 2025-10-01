@@ -6,17 +6,40 @@ import { Tarefa, Anotacao } from '@/components/cronograma/types';
 
 interface AiAssistantProps {
   user: User | null;
-  selectedWorkspace: string;
   setTarefas: React.Dispatch<React.SetStateAction<Tarefa[]>>;
   setAnotacoes: React.Dispatch<React.SetStateAction<Anotacao[]>>;
+  novaTarefa: any;
+  setNovaTarefa: React.Dispatch<React.SetStateAction<any>>;
 }
 
 export const useAiAssistant = ({
   user,
-  selectedWorkspace,
   setTarefas,
   setAnotacoes,
+  novaTarefa,
+  setNovaTarefa,
 }: AiAssistantProps) => {
+  const [isAiLoading, setIsAiLoading] = useState(false);
+
+  const handleAiSuggestion = async () => {
+    if (!novaTarefa.titulo.trim()) {
+      showError('Digite um título para a tarefa para obter uma sugestão.');
+      return;
+    }
+    setIsAiLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-suggestion', {
+        body: { prompt: novaTarefa.titulo },
+      });
+      if (error) throw error;
+      setNovaTarefa(prev => ({ ...prev, descricao: data.suggestion }));
+      showSuccess('Sugestão de subtarefas adicionada à descrição!');
+    } catch (err: any) {
+      showError(`Erro ao gerar sugestão: ${err.message}`);
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
 
   const handleCreateTaskFromAI = async (payload: any) => {
     if (!user) return;
@@ -31,7 +54,7 @@ export const useAiAssistant = ({
       recorrente: payload.recorrente || false,
       conclusoes: [],
       tempo_gasto: {},
-      workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      workspace_id: null,
     };
     const { data, error } = await supabase.from('tarefas').insert(tarefaToInsert).select().single();
     if (error) {
@@ -53,7 +76,7 @@ export const useAiAssistant = ({
       categoria: payload.categoria || 'Geral',
       data: new Date().toISOString(),
       anexos: null,
-      workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      workspace_id: null,
     };
     const { data, error } = await supabase.from('anotacoes').insert(anotacaoToInsert).select().single();
     if (error) {
@@ -66,6 +89,8 @@ export const useAiAssistant = ({
   };
 
   return {
+    isAiLoading,
+    handleAiSuggestion,
     handleCreateTaskFromAI,
     handleCreateNoteFromAI,
   };

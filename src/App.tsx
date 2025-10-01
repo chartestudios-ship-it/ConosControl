@@ -4,7 +4,6 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Cronograma from "./pages/Cronograma";
 import Profile from "./pages/Profile";
-import WorkspaceSettings from "./pages/WorkspaceSettings";
 import { AuthProvider } from "./contexts/AuthContext";
 import PrivateRoute from "./components/PrivateRoute";
 import { Toaster } from "@/components/ui/toaster";
@@ -30,14 +29,6 @@ function App() {
             element={
               <PrivateRoute>
                 <Profile />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/workspace/:workspaceId/settings"
-            element={
-              <PrivateRoute>
-                <WorkspaceSettings />
               </PrivateRoute>
             }
           />

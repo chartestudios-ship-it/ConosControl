@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Sparkles, Loader2 } from 'lucide-react';
 import { Goal, priorityConfig } from './types';
 
 interface NewTaskFormProps {
@@ -22,6 +22,8 @@ interface NewTaskFormProps {
   };
   onNovaTarefaChange: (value: any) => void;
   onAddTask: () => void;
+  onAiSuggestion: () => void;
+  isAiLoading: boolean;
   categorias: string[];
   goals: Goal[];
 }
@@ -30,6 +32,8 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
   novaTarefa,
   onNovaTarefaChange,
   onAddTask,
+  onAiSuggestion,
+  isAiLoading,
   categorias,
   goals,
 }) => {
@@ -46,11 +50,24 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Input
-          placeholder="Título da Tarefa"
-          value={novaTarefa.titulo}
-          onChange={(e) => handleInputChange('titulo', e.target.value)}
-        />
+        <div className="relative">
+          <Input
+            placeholder="Título da Tarefa"
+            value={novaTarefa.titulo}
+            onChange={(e) => handleInputChange('titulo', e.target.value)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8"
+            onClick={onAiSuggestion}
+            disabled={isAiLoading}
+            title="Gerar subtarefas com IA"
+          >
+            {isAiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4 text-yellow-500" />}
+          </Button>
+        </div>
         <Textarea
           placeholder="Descrição (opcional)"
           value={novaTarefa.descricao}
@@ -86,7 +103,7 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
           </Select>
         </div>
         <Select 
-          value={novaTarefa.goal_id || ''} 
+          value={novaTarefa.goal_id || 'none'} 
           onValueChange={(v) => handleInputChange('goal_id', v === 'none' ? null : v)}
         >
           <SelectTrigger><SelectValue placeholder="Vincular a uma Meta (Opcional)" /></SelectTrigger>

@@ -4,7 +4,7 @@ import { Anotacao, Anexo } from '@/components/cronograma/types';
 import { showError, showSuccess } from '@/utils/toast';
 import { User } from '@supabase/supabase-js';
 
-export const useNotes = (user: User | null, selectedWorkspace: string) => {
+export const useNotes = (user: User | null) => {
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>([]);
   const [novaAnotacao, setNovaAnotacao] = useState({
     titulo: '',
@@ -19,19 +19,19 @@ export const useNotes = (user: User | null, selectedWorkspace: string) => {
 
   const fetchAnotacoes = useCallback(async () => {
     if (!user) return;
-    let query = supabase.from('anotacoes').select('*').order('data', { ascending: false });
-    if (selectedWorkspace === 'personal') {
-      query = query.is('workspace_id', null).eq('user_id', user.id);
-    } else {
-      query = query.eq('workspace_id', selectedWorkspace);
-    }
-    const { data, error } = await query;
+    const { data, error } = await supabase
+      .from('anotacoes')
+      .select('*')
+      .is('workspace_id', null)
+      .eq('user_id', user.id)
+      .order('data', { ascending: false });
+
     if (error) {
       showError('Erro ao buscar anotações.');
     } else {
       setAnotacoes(data || []);
     }
-  }, [user, selectedWorkspace]);
+  }, [user]);
 
   useEffect(() => {
     fetchAnotacoes();
@@ -65,7 +65,7 @@ export const useNotes = (user: User | null, selectedWorkspace: string) => {
         categoria: novaAnotacao.categoria,
         data: new Date().toISOString(),
         anexos: anexos.length > 0 ? anexos : null,
-        workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+        workspace_id: null,
       };
       const { data, error } = await supabase.from('anotacoes').insert(anotacaoToInsert).select().single();
       if (error) throw new Error(`Erro ao salvar anotação: ${error.message}`);

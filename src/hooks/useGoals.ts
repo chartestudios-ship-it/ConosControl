@@ -4,24 +4,24 @@ import { Goal } from '@/components/cronograma/types';
 import { showError } from '@/utils/toast';
 import { User } from '@supabase/supabase-js';
 
-export const useGoals = (user: User | null, selectedWorkspace: string) => {
+export const useGoals = (user: User | null) => {
   const [goals, setGoals] = useState<Goal[]>([]);
 
   const fetchGoals = useCallback(async () => {
     if (!user) return;
-    let query = supabase.from('goals').select('*').eq('status', 'in_progress');
-    if (selectedWorkspace === 'personal') {
-      query = query.is('workspace_id', null).eq('user_id', user.id);
-    } else {
-      query = query.eq('workspace_id', selectedWorkspace);
-    }
-    const { data, error } = await query;
+    const { data, error } = await supabase
+      .from('goals')
+      .select('*')
+      .eq('status', 'in_progress')
+      .is('workspace_id', null)
+      .eq('user_id', user.id);
+
     if (error) {
       showError('Erro ao buscar metas.');
     } else {
       setGoals(data || []);
     }
-  }, [user, selectedWorkspace]);
+  }, [user]);
 
   useEffect(() => {
     fetchGoals();

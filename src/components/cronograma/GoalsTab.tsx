@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Tarefa, Anotacao } from './types';
+import { Tarefa } from './types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -24,11 +24,7 @@ interface Goal {
   progress: number;
 }
 
-interface GoalsTabProps {
-  selectedWorkspace: string;
-}
-
-export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
+export const GoalsTab: React.FC = () => {
   const { user } = useAuth();
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,55 +32,50 @@ export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
   const [editingGoal, setEditingGoal] = useState<Partial<Goal> | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    const fetchGoalsAndTasks = async () => {
-      if (!user) return;
-      setLoading(true);
+  const fetchGoalsAndTasks = async () => {
+    if (!user) return;
+    setLoading(true);
 
-      let goalsQuery = supabase.from('goals').select('*');
-      let tasksQuery = supabase.from('tarefas').select('*');
+    const goalsQuery = supabase.from('goals').select('*')
+      .is('workspace_id', null)
+      .eq('user_id', user.id);
+      
+    const tasksQuery = supabase.from('tarefas').select('*')
+      .is('workspace_id', null)
+      .eq('user_id', user.id);
 
-      if (selectedWorkspace === 'personal') {
-        goalsQuery = goalsQuery.is('workspace_id', null).eq('user_id', user.id);
-        tasksQuery = tasksQuery.is('workspace_id', null).eq('user_id', user.id);
-      } else {
-        goalsQuery = goalsQuery.eq('workspace_id', selectedWorkspace);
-        tasksQuery = tasksQuery.eq('workspace_id', selectedWorkspace);
-      }
+    const [{ data: goalsData, error: goalsError }, { data: tasksData, error: tasksError }] = await Promise.all([
+      goalsQuery.order('created_at', { ascending: false }),
+      tasksQuery
+    ]);
 
-      const [{ data: goalsData, error: goalsError }, { data: tasksData, error: tasksError }] = await Promise.all([
-        goalsQuery.order('created_at', { ascending: false }),
-        tasksQuery
-      ]);
-
-      if (goalsError || tasksError) {
-        showError("Erro ao buscar metas ou tarefas.");
-        setLoading(false);
-        return;
-      }
-
-      const processedGoals = goalsData.map(goal => {
-        const relatedTasks = tasksData.filter(task => task.goal_id === goal.id);
-        const completedTasks = relatedTasks.filter(task => {
-          // For recurring tasks, we need a more complex logic, for now, we check if it has any conclusion
-          // For non-recurring, we check if the specific date is in conclusions
-          return task.recorrente ? task.conclusoes.length > 0 : task.conclusoes.includes(task.data);
-        }).length;
-        const progress = relatedTasks.length > 0 ? Math.round((completedTasks / relatedTasks.length) * 100) : 0;
-        
-        return {
-          ...goal,
-          tasks: relatedTasks,
-          progress: progress,
-        };
-      });
-
-      setGoals(processedGoals);
+    if (goalsError || tasksError) {
+      showError("Erro ao buscar metas ou tarefas.");
       setLoading(false);
-    };
+      return;
+    }
 
+    const processedGoals = goalsData.map(goal => {
+      const relatedTasks = tasksData.filter(task => task.goal_id === goal.id);
+      const completedTasks = relatedTasks.filter(task => {
+        return task.recorrente ? task.conclusoes.length > 0 : task.conclusoes.includes(task.data);
+      }).length;
+      const progress = relatedTasks.length > 0 ? Math.round((completedTasks / relatedTasks.length) * 100) : 0;
+      
+      return {
+        ...goal,
+        tasks: relatedTasks,
+        progress: progress,
+      };
+    });
+
+    setGoals(processedGoals);
+    setLoading(false);
+  };
+
+  useEffect(() => {
     fetchGoalsAndTasks();
-  }, [user, selectedWorkspace]);
+  }, [user]);
 
   const handleOpenDialog = (goal: Partial<Goal> | null = null) => {
     setEditingGoal(goal || { title: '', description: '', target_date: null, status: 'in_progress' });
@@ -104,15 +95,13 @@ export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
       target_date: editingGoal.target_date || null,
       status: editingGoal.status,
       user_id: user.id,
-      workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      workspace_id: null,
     };
 
     let error;
     if (editingGoal.id) {
-      // Update
       ({ error } = await supabase.from('goals').update(goalData).eq('id', editingGoal.id));
     } else {
-      // Insert
       ({ error } = await supabase.from('goals').insert(goalData));
     }
 
@@ -122,24 +111,10 @@ export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
       showSuccess(`Meta "${goalData.title}" salva com sucesso!`);
       setIsDialogOpen(false);
       setEditingGoal(null);
-      // Refresh goals
-      const event = new Event('refreshGoals');
-      window.dispatchEvent(event);
+      fetchGoalsAndTasks();
     }
     setIsSaving(false);
   };
-  
-  // Effect to listen for refresh event
-  useEffect(() => {
-    const refresh = () => {
-      // A bit of a hack to re-trigger the main fetch
-      setLoading(true);
-      setTimeout(() => setLoading(false), 10);
-    };
-    window.addEventListener('refreshGoals', refresh);
-    return () => window.removeEventListener('refreshGoals', refresh);
-  }, []);
-
 
   const handleDeleteGoal = async (goalId: string) => {
     if (!window.confirm("Tem certeza que deseja excluir esta meta? As tarefas associadas não serão excluídas.")) return;
@@ -149,9 +124,7 @@ export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
       showError("Erro ao excluir a meta.");
     } else {
       showSuccess("Meta excluída.");
-      // Refresh goals
-      const event = new Event('refreshGoals');
-      window.dispatchEvent(event);
+      fetchGoalsAndTasks();
     }
   };
 
@@ -162,9 +135,7 @@ export const GoalsTab: React.FC<GoalsTabProps> = ({ selectedWorkspace }) => {
       showError("Erro ao atualizar status da meta.");
     } else {
       showSuccess("Status da meta atualizado.");
-      // Refresh goals
-      const event = new Event('refreshGoals');
-      window.dispatchEvent(event);
+      fetchGoalsAndTasks();
     }
   };
 

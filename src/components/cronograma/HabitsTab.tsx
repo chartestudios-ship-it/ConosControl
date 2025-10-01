@@ -15,14 +15,10 @@ import { showError, showSuccess } from '@/utils/toast';
 import { format, startOfWeek, endOfWeek, addDays, subDays, eachDayOfInterval, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-interface HabitsTabProps {
-  selectedWorkspace: string;
-}
-
 const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const dayMapping = [0, 1, 2, 3, 4, 5, 6]; // Sunday is 0
 
-export const HabitsTab: React.FC<HabitsTabProps> = ({ selectedWorkspace }) => {
+export const HabitsTab: React.FC = () => {
   const { user } = useAuth();
   const [habits, setHabits] = useState<Habit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -41,14 +37,13 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({ selectedWorkspace }) => {
     if (!user) return;
     setLoading(true);
 
-    let habitsQuery = supabase.from('habits').select('*');
-    if (selectedWorkspace === 'personal') {
-      habitsQuery = habitsQuery.is('workspace_id', null).eq('user_id', user.id);
-    } else {
-      habitsQuery = habitsQuery.eq('workspace_id', selectedWorkspace);
-    }
+    const { data: habitsData, error: habitsError } = await supabase
+      .from('habits')
+      .select('*')
+      .is('workspace_id', null)
+      .eq('user_id', user.id)
+      .order('created_at');
 
-    const { data: habitsData, error: habitsError } = await habitsQuery.order('created_at');
     if (habitsError) {
       showError("Erro ao buscar hábitos.");
       setLoading(false);
@@ -74,7 +69,7 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({ selectedWorkspace }) => {
 
     setHabits(habitsWithEntries);
     setLoading(false);
-  }, [user, selectedWorkspace, currentDate]);
+  }, [user, currentDate]);
 
   useEffect(() => {
     fetchHabits();
@@ -98,7 +93,7 @@ export const HabitsTab: React.FC<HabitsTabProps> = ({ selectedWorkspace }) => {
       frequency_type: editingHabit.frequency_type,
       frequency_days: editingHabit.frequency_type === 'weekly' ? editingHabit.frequency_days : null,
       user_id: user.id,
-      workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      workspace_id: null,
     };
 
     const { error } = editingHabit.id

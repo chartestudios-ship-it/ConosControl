@@ -6,7 +6,7 @@ import { User } from '@supabase/supabase-js';
 import { DateRange } from 'react-day-picker';
 import { format, eachDayOfInterval } from 'date-fns';
 
-export const useTasks = (user: User | null, selectedWorkspace: string) => {
+export const useTasks = (user: User | null) => {
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [tarefaEmEdicao, setTarefaEmEdicao] = useState<Tarefa | null>(null);
   const [novaTarefa, setNovaTarefa] = useState({
@@ -34,21 +34,21 @@ export const useTasks = (user: User | null, selectedWorkspace: string) => {
 
   const fetchTarefas = useCallback(async () => {
     if (!user) return;
-    let query = supabase.from('tarefas').select('*');
-    
-    if (selectedWorkspace === 'personal') {
-      query = query.is('workspace_id', null).eq('user_id', user.id);
-    } else {
-      query = query.eq('workspace_id', selectedWorkspace);
-    }
-    const { data, error } = await query.order('data').order('hora');
+    const { data, error } = await supabase
+      .from('tarefas')
+      .select('*')
+      .is('workspace_id', null)
+      .eq('user_id', user.id)
+      .order('data')
+      .order('hora');
+      
     if (error) {
       showError('Erro ao buscar tarefas.');
     } else {
       const mappedTarefas = data.map(t => ({ ...t, tempoGasto: t.tempo_gasto || {}, timerInicio: null }));
       setTarefas(mappedTarefas);
     }
-  }, [user, selectedWorkspace]);
+  }, [user]);
 
   useEffect(() => {
     fetchTarefas();
@@ -68,7 +68,7 @@ export const useTasks = (user: User | null, selectedWorkspace: string) => {
       recorrente: novaTarefa.recorrente,
       conclusoes: [],
       tempo_gasto: {},
-      workspace_id: selectedWorkspace === 'personal' ? null : selectedWorkspace,
+      workspace_id: null,
       goal_id: novaTarefa.goal_id,
     };
     const { data, error } = await supabase.from('tarefas').insert(tarefaToInsert).select().single();
