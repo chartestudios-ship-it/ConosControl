@@ -155,12 +155,12 @@ export const HabitsTab: React.FC = () => {
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <Button variant="outline" size="icon" onClick={() => setCurrentDate(subDays(currentDate, 7))}><ChevronLeft /></Button>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="flex-1 sm:flex-none sm:w-64 justify-center text-center font-semibold">
+              <Button variant="outline" className="flex-1 md:flex-initial md:w-64 justify-center text-center font-semibold">
                 <CalendarIcon className="w-4 h-4 mr-2" />
                 <span className="truncate">
                   {format(weekInterval.start, 'dd MMM', { locale: ptBR })} - {format(weekInterval.end, 'dd MMM, yyyy', { locale: ptBR })}
@@ -179,7 +179,7 @@ export const HabitsTab: React.FC = () => {
           </Popover>
           <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, 7))}><ChevronRight /></Button>
         </div>
-        <Button onClick={() => handleOpenDialog()} className="w-full sm:w-auto">
+        <Button onClick={() => handleOpenDialog()} className="w-full md:w-auto">
           <Plus className="w-4 h-4 mr-2" />
           Novo Hábito
         </Button>
