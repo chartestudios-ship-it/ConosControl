@@ -28,7 +28,10 @@ import {
   LogOut,
   Loader2,
   Sparkles,
-  User
+  User,
+  Paperclip,
+  File,
+  Link as LinkIcon
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -64,12 +67,19 @@ interface Tarefa {
   timerInicio: number | null;
 }
 
+interface Anexo {
+  type: 'link' | 'image' | 'video' | 'file';
+  url: string;
+  name: string;
+}
+
 interface Anotacao {
   id: string;
   titulo: string;
   conteudo: string;
   data: string;
   categoria: string;
+  anexos: Anexo[] | null;
 }
 
 interface Relatorio {
@@ -123,8 +133,11 @@ const Cronograma = () => {
   const [novaAnotacao, setNovaAnotacao] = useState({
     titulo: '',
     conteudo: '',
-    categoria: 'Geral'
+    categoria: 'Geral',
+    link: '',
   });
+  const [arquivosAnexo, setArquivosAnexo] = useState<File[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
   
   const [filtro, setFiltro] = useState({
     status: 'todas',
@@ -317,20 +330,71 @@ const Cronograma = () => {
     }
   };
 
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (event.target.files) {
+      setArquivosAnexo(Array.from(event.target.files));
+    }
+  };
+
   const adicionarAnotacao = async () => {
     if (!user) return;
     if (!novaAnotacao.titulo.trim()) {
       showError('Por favor, insira um título para a anotação');
       return;
     }
-    const anotacaoToInsert = { user_id: user.id, ...novaAnotacao, data: new Date().toISOString() };
-    const { data, error } = await supabase.from('anotacoes').insert(anotacaoToInsert).select().single();
-    if (error) {
-      showError('Erro ao adicionar anotação.');
-    } else {
+    setIsUploading(true);
+
+    try {
+      const anexos: Anexo[] = [];
+
+      if (novaAnotacao.link.trim()) {
+        anexos.push({
+          type: 'link',
+          url: novaAnotacao.link.trim(),
+          name: novaAnotacao.link.trim(),
+        });
+      }
+
+      for (const file of arquivosAnexo) {
+        const fileExt = file.name.split('.').pop();
+        const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage.from('anotacoes-anexos').upload(filePath, file);
+
+        if (uploadError) {
+          throw new Error(`Erro ao enviar o arquivo ${file.name}: ${uploadError.message}`);
+        }
+
+        const { data: { publicUrl } } = supabase.storage.from('anotacoes-anexos').getPublicUrl(filePath);
+        
+        let type: Anexo['type'] = 'file';
+        if (file.type.startsWith('image/')) type = 'image';
+        if (file.type.startsWith('video/')) type = 'video';
+
+        anexos.push({ type, url: publicUrl, name: file.name });
+      }
+
+      const anotacaoToInsert = { 
+        user_id: user.id, 
+        titulo: novaAnotacao.titulo,
+        conteudo: novaAnotacao.conteudo,
+        categoria: novaAnotacao.categoria,
+        data: new Date().toISOString(),
+        anexos: anexos.length > 0 ? anexos : null,
+      };
+
+      const { data, error } = await supabase.from('anotacoes').insert(anotacaoToInsert).select().single();
+      if (error) {
+        throw new Error(`Erro ao salvar anotação: ${error.message}`);
+      }
+
       setAnotacoes([data, ...anotacoes]);
-      setNovaAnotacao({ titulo: '', conteudo: '', categoria: 'Geral' });
+      setNovaAnotacao({ titulo: '', conteudo: '', categoria: 'Geral', link: '' });
+      setArquivosAnexo([]);
       showSuccess('Anotação adicionada com sucesso!');
+    } catch (error: any) {
+      showError(error.message);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -357,6 +421,25 @@ const Cronograma = () => {
   };
 
   const removerAnotacao = async (id: string) => {
+    const anotacaoParaRemover = anotacoes.find(a => a.id === id);
+    if (!anotacaoParaRemover) return;
+
+    if (anotacaoParaRemover.anexos) {
+      const filePaths = anotacaoParaRemover.anexos
+        .filter(anexo => anexo.type !== 'link')
+        .map(anexo => {
+          const urlParts = anexo.url.split('/');
+          return urlParts.slice(urlParts.length - 2).join('/');
+        });
+      
+      if (filePaths.length > 0) {
+        const { error: storageError } = await supabase.storage.from('anotacoes-anexos').remove(filePaths);
+        if (storageError) {
+          showError(`Erro ao remover anexos: ${storageError.message}`);
+        }
+      }
+    }
+
     const { error } = await supabase.from('anotacoes').delete().eq('id', id);
     if (error) {
       showError('Erro ao remover anotação.');
@@ -531,6 +614,35 @@ const Cronograma = () => {
 
     doc.save(`Relatorio_Conos_Controlo_${hoje}.pdf`);
     showSuccess("Relatório PDF baixado com sucesso!");
+  };
+
+  const renderAnexo = (anexo: Anexo, index: number) => {
+    switch (anexo.type) {
+      case 'link':
+        return (
+          <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">
+            <LinkIcon className="w-4 h-4 text-blue-600" />
+            <span className="text-sm text-blue-700 truncate">{anexo.name}</span>
+          </a>
+        );
+      case 'image':
+        return (
+          <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index}>
+            <img src={anexo.url} alt={anexo.name} className="max-h-40 rounded-md object-cover" />
+          </a>
+        );
+      case 'video':
+        return (
+          <video src={anexo.url} controls className="max-h-40 rounded-md" key={index}></video>
+        );
+      default: // file
+        return (
+          <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">
+            <File className="w-4 h-4 text-gray-600" />
+            <span className="text-sm text-gray-700 truncate">{anexo.name}</span>
+          </a>
+        );
+    }
   };
 
   if (loading) {
@@ -726,11 +838,36 @@ const Cronograma = () => {
                   <CardContent className="space-y-4">
                     <Input placeholder="Título da anotação" value={novaAnotacao.titulo} onChange={(e) => setNovaAnotacao({...novaAnotacao, titulo: e.target.value})} />
                     <Textarea placeholder="Conteúdo da anotação" value={novaAnotacao.conteudo} onChange={(e) => setNovaAnotacao({...novaAnotacao, conteudo: e.target.value})} rows={4} />
+                    <Input placeholder="Adicionar link (opcional)" value={novaAnotacao.link} onChange={(e) => setNovaAnotacao({...novaAnotacao, link: e.target.value})} />
+                    <div>
+                      <Label htmlFor="anexo-upload" className="cursor-pointer">
+                        <Button type="button" variant="outline" asChild className="w-full">
+                          <span>
+                            <Paperclip className="mr-2 h-4 w-4" />
+                            Anexar Arquivos
+                          </span>
+                        </Button>
+                      </Label>
+                      <Input id="anexo-upload" type="file" multiple onChange={handleFileSelect} className="hidden" />
+                    </div>
+                    {arquivosAnexo.length > 0 && (
+                      <div className="space-y-2 text-sm p-3 bg-gray-50 rounded-md">
+                        <p className="font-medium">Arquivos selecionados:</p>
+                        <ul className="list-disc list-inside text-gray-600">
+                          {arquivosAnexo.map((file, index) => (
+                            <li key={index}>{file.name}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     <Select value={novaAnotacao.categoria} onValueChange={(v) => setNovaAnotacao({...novaAnotacao, categoria: v})}>
                       <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
                       <SelectContent>{categoriasAnotacoes.map(c => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
                     </Select>
-                    <Button onClick={adicionarAnotacao} className="w-full"><Plus className="w-4 h-4 mr-2" />Adicionar Anotação</Button>
+                    <Button onClick={adicionarAnotacao} className="w-full" disabled={isUploading}>
+                      {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}
+                      {isUploading ? 'Adicionando...' : 'Adicionar Anotação'}
+                    </Button>
                   </CardContent>
                 </Card>
               </div>
@@ -750,6 +887,14 @@ const Cronograma = () => {
                             </CardHeader>
                             <CardContent className="flex-1 pb-3">
                               {editandoAnotacao === anotacao.id ? (<Textarea value={conteudoEditando} onChange={(e) => setConteudoEditando(e.target.value)} rows={4} className="mb-2" />) : (<p className="text-sm text-gray-600 whitespace-pre-wrap">{anotacao.conteudo}</p>)}
+                              {anotacao.anexos && anotacao.anexos.length > 0 && (
+                                <div className="mt-4 space-y-2">
+                                  <h4 className="text-xs font-semibold text-gray-500">Anexos</h4>
+                                  <div className="flex flex-wrap gap-2">
+                                    {anotacao.anexos.map(renderAnexo)}
+                                  </div>
+                                </div>
+                              )}
                             </CardContent>
                             <div className="px-6 pb-4 flex justify-end space-x-2">
                               {editandoAnotacao === anotacao.id ? (
