@@ -43,6 +43,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { showSuccess, showError } from '@/utils/toast';
 import { useNavigate, Link } from 'react-router-dom';
@@ -81,6 +82,12 @@ interface Relatorio {
   categorias: Record<string, number>;
 }
 
+interface Profile {
+  firstName: string;
+  lastName: string;
+  avatarUrl: string;
+}
+
 const priorities = [
   { value: 'alta' as const, label: 'Alta Prioridade', color: 'bg-red-500' },
   { value: 'media' as const, label: 'Média Prioridade', color: 'bg-yellow-500' },
@@ -99,6 +106,7 @@ const Cronograma = () => {
 
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [anotacoes, setAnotacoes] = useState<Anotacao[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAiLoading, setIsAiLoading] = useState(false);
   
@@ -173,9 +181,28 @@ const Cronograma = () => {
     }
   };
 
+  const fetchProfile = async () => {
+    if (!user) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('first_name, last_name, avatar_url')
+      .eq('id', user.id)
+      .single();
+
+    if (error) {
+      console.warn('Error fetching profile:', error);
+    } else if (data) {
+      setProfile({
+        firstName: data.first_name || '',
+        lastName: data.last_name || '',
+        avatarUrl: data.avatar_url || '',
+      });
+    }
+  };
+
   useEffect(() => {
     if (user) {
-      Promise.all([fetchTarefas(), fetchAnotacoes()]).then(() => {
+      Promise.all([fetchTarefas(), fetchAnotacoes(), fetchProfile()]).then(() => {
         setLoading(false);
       });
     }
@@ -515,27 +542,32 @@ const Cronograma = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6 relative">
-      <div className="absolute top-4 right-6 flex items-center gap-2 z-10">
-        <span className="text-sm text-gray-700 hidden sm:inline">Olá, {user?.email}</span>
-        <Link to="/profile">
-          <Button variant="outline" size="icon" aria-label="Perfil">
-            <User className="w-4 h-4" />
-          </Button>
-        </Link>
-        <Button variant="outline" size="sm" onClick={handleLogout}>
-          <LogOut className="w-4 h-4 sm:mr-2" />
-          <span className="hidden sm:inline">Sair</span>
-        </Button>
-      </div>
+    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col items-center justify-center text-center mb-6 md:mb-8">
+        <header className="flex justify-between items-center mb-6 md:mb-8">
           <img
-            src="https://see.fontimg.com/api/rf5/R9LxM/Y2FmZjJjNzhhOWJiNGY2ODhiZGM2MmQ1NGE4YmJjYzUudHRm/Q29ub3MgQ29udHJvbA/solderwood-regular.png?r=fs&h=65&w=1000&fg=000000&bg=FFF5F5&tb=1&s=65"
+            src="https://see.fontimg.com/api/rf5/R9LxM/Y2FmZjJjNzhhOWJiNGY2ODhiZGM2MmQ1NGE4YmJjYzUudHRm/Q29ub3MgQ29udHJvbA/solderwood-regular.png?r=fs&h=50&w=800&fg=000000&bg=FFF5F5&tb=1&s=50"
             alt="Conos Controlo Logo"
-            className="mx-auto mb-2 max-w-full h-auto"
-            style={{ maxWidth: '350px' }}
+            className="h-10"
           />
+          <div className="flex items-center gap-4">
+            <Link to="/profile" className="flex items-center gap-3 text-right hover:bg-gray-100 p-2 rounded-md transition-colors">
+              <div className="hidden sm:block">
+                <p className="font-semibold text-sm text-gray-800">{profile?.firstName || user?.email?.split('@')[0]}</p>
+                <p className="text-xs text-gray-500">Ver Perfil</p>
+              </div>
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={profile?.avatarUrl} alt="User avatar" />
+                <AvatarFallback>{(profile?.firstName?.[0] || user?.email?.[0] || 'U').toUpperCase()}</AvatarFallback>
+              </Avatar>
+            </Link>
+            <Button variant="outline" size="icon" onClick={handleLogout} aria-label="Sair">
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
+        </header>
+
+        <div className="text-center mb-6 md:mb-8">
           <p className="text-gray-600 mb-4">Organize suas tarefas, anotações e acompanhe seu desempenho</p>
           <div className="flex items-center justify-center space-x-2 h-10">
             {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>}
