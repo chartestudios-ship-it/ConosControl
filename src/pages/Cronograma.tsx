@@ -84,7 +84,7 @@ const Cronograma = () => {
 
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto pb-24">
         <Header
           profile={profile}
           user={user}
