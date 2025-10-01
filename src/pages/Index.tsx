@@ -17,7 +17,7 @@ const Index = () => {
         {/* Header Section */}
         <header className="mb-8 opacity-0 animate-fade-in-slide-up" style={{ animationDelay: '0.1s' }}>
           <h1 className="text-5xl font-bold text-black">
-            Conos Control
+            Cronos Control
           </h1>
           <p className="mt-4 text-lg text-gray-600 max-w-md">
             Organize suas tarefas, aumente sua produtividade e alcance seus objetivos

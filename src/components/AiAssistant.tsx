@@ -80,7 +80,7 @@ export const AiAssistant = ({ userProfile, tasks, notes, onTaskCreate, onNoteCre
   const handleOpen = () => {
     setIsOpen(true);
     if (messages.length === 0) {
-      setMessages([{ sender: 'ai', text: `Olá, ${userProfile?.firstName || 'usuário'}! Sou a Conos AI. Como posso te ajudar a ser mais produtivo hoje?` }]);
+      setMessages([{ sender: 'ai', text: `Olá, ${userProfile?.firstName || 'usuário'}! Sou a Cronos AI. Como posso te ajudar a ser mais produtivo hoje?` }]);
     }
   };
 
@@ -97,7 +97,7 @@ export const AiAssistant = ({ userProfile, tasks, notes, onTaskCreate, onNoteCre
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="sm:max-w-[425px] md:max-w-lg h-[70vh] flex flex-col p-0">
           <DialogHeader className="p-6 pb-2">
-            <DialogTitle className="flex items-center gap-2"><Bot /> Conos AI Assistant</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Bot /> Cronos AI Assistant</DialogTitle>
             <DialogDescription>Sua secretária de produtividade pessoal.</DialogDescription>
           </DialogHeader>
           <ScrollArea className="flex-1 px-6" ref={scrollAreaRef as any}>

@@ -623,7 +623,7 @@ const Cronograma = () => {
     const hoje = format(new Date(), 'dd/MM/yyyy');
 
     doc.setFontSize(22);
-    doc.text("Relatório de Desempenho - Conos Controlo", 105, 20, { align: 'center' });
+    doc.text("Relatório de Desempenho - Cronos Control", 105, 20, { align: 'center' });
     doc.setFontSize(12);
     doc.text(`Gerado em: ${hoje}`, 105, 28, { align: 'center' });
     doc.text(`Período: ${relatorio.periodo}`, 105, 36, { align: 'center' });
@@ -658,7 +658,7 @@ const Cronograma = () => {
       doc.text("Nenhuma tarefa registrada nas categorias para este período.", 20, y);
     }
 
-    doc.save(`Relatorio_Conos_Controlo_${hoje}.pdf`);
+    doc.save(`Relatorio_Cronos_Control_${hoje}.pdf`);
     showSuccess("Relatório PDF baixado com sucesso!");
   };
 
@@ -704,7 +704,7 @@ const Cronograma = () => {
       <div className="max-w-7xl mx-auto">
         <header className="flex justify-between items-center mb-6 md:mb-8">
           <h1 className="text-4xl font-bold text-black">
-            Conos Control
+            Cronos Control
           </h1>
           <div className="flex items-center gap-4">
             <Link to="/profile" className="flex items-center gap-3 text-right hover:bg-gray-100 p-2 rounded-md transition-colors">

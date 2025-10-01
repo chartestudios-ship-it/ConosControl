@@ -15,7 +15,7 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <div className="w-full max-w-md">
         <h1 className="text-5xl font-bold text-black text-center mb-6">
-          Conos Control
+          Cronos Control
         </h1>
         <div className="bg-white p-8 rounded-xl shadow-md border">
           <Auth

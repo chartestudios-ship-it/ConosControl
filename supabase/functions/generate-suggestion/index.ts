@@ -40,7 +40,7 @@ serve(async (req) => {
         "messages": [
           {
             "role": "system",
-            "content": "Você é um assistente de produtividade especialista chamado Conos AI. Sua função é pegar uma tarefa complexa e quebrá-la em 3 a 5 subtarefas acionáveis e concisas. Responda apenas com a lista de subtarefas, começando cada uma com um hífen (-)."
+            "content": "Você é um assistente de produtividade especialista chamado Cronos AI. Sua função é pegar uma tarefa complexa e quebrá-la em 3 a 5 subtarefas acionáveis e concisas. Responda apenas com a lista de subtarefas, começando cada uma com um hífen (-)."
           },
           {
             "role": "user",

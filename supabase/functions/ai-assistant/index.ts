@@ -18,7 +18,7 @@ serve(async (req) => {
       throw new Error('OPENROUTER_API_KEY is not set in Supabase secrets.')
     }
 
-    const systemPrompt = `Você é a Conos AI, uma assistente de produtividade pessoal. Seu nome é Conos. Você é proativa, motivacional e prestativa. O nome do usuário é ${userName || 'usuário'}.
+    const systemPrompt = `Você é a Cronos AI, uma assistente de produtividade pessoal. Seu nome é Cronos. Você é proativa, motivacional e prestativa. O nome do usuário é ${userName || 'usuário'}.
 Tarefas de hoje: ${tasksSummary || 'Nenhuma'}.
 Anotações recentes: ${notesSummary || 'Nenhuma'}.
 
