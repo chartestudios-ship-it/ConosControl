@@ -111,6 +111,11 @@ export const GoalsTab: React.FC = () => {
       return;
     }
 
+    if (!goal.target_date) {
+      showError("A meta precisa de uma data alvo para registrar o progresso.");
+      return;
+    }
+
     const startDate = new Date(goal.created_at);
     const targetDate = new Date(goal.target_date + 'T00:00:00');
     const totalDays = differenceInDays(targetDate, startDate) + 1;
@@ -186,7 +191,7 @@ export const GoalsTab: React.FC = () => {
                   </div>
                   <CardDescription className="flex items-center gap-1 text-xs">
                     <CalendarIcon className="w-3 h-3" />
-                    Prazo: {format(new Date(goal.target_date + 'T00:00:00'), 'dd/MM/yyyy')}
+                    Prazo: {goal.target_date ? format(new Date(goal.target_date + 'T00:00:00'), 'dd/MM/yyyy') : 'Não definido'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow">
