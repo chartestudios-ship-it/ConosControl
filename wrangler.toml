@@ -1,0 +1,8 @@
+name = "cronos-control-worker" # Nome do seu Worker, pode ser qualquer nome único
+main = "src/worker.ts" # Aponta para o nosso novo script Worker
+compatibility_date = "2024-01-01" # Use uma data recente para compatibilidade
+
+# Esta seção instrui o Wrangler a fazer upload do conteúdo da pasta 'dist'
+# para um namespace KV e torná-lo disponível para o Worker.
+[site]
+bucket = "./dist"
