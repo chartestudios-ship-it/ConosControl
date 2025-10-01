@@ -21,8 +21,8 @@ const renderAnexo = (anexo: Anexo, index: number) => {
   switch (anexo.type) {
     case 'link':
       return (
-        <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">
-          <LinkIcon className="w-4 h-4 text-blue-600" />
+        <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors min-w-0">
+          <LinkIcon className="w-4 h-4 text-blue-600 flex-shrink-0" />
           <span className="text-sm text-blue-700 truncate">{anexo.name}</span>
         </a>
       );
@@ -38,8 +38,8 @@ const renderAnexo = (anexo: Anexo, index: number) => {
       );
     default: // file
       return (
-        <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">
-          <File className="w-4 h-4 text-gray-600" />
+        <a href={anexo.url} target="_blank" rel="noopener noreferrer" key={index} className="flex items-center gap-2 p-2 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors min-w-0">
+          <File className="w-4 h-4 text-gray-600 flex-shrink-0" />
           <span className="text-sm text-gray-700 truncate">{anexo.name}</span>
         </a>
       );
