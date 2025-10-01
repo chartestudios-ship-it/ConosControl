@@ -52,6 +52,7 @@ import { showSuccess, showError } from '@/utils/toast';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { AiAssistant } from '@/components/AiAssistant';
 
 interface Tarefa {
   id: string;
@@ -210,6 +211,51 @@ const Cronograma = () => {
         lastName: data.last_name || '',
         avatarUrl: data.avatar_url || '',
       });
+    }
+  };
+
+  const handleCreateTaskFromAI = async (payload: any) => {
+    if (!user) return;
+    const tarefaToInsert = {
+      user_id: user.id,
+      titulo: payload.titulo || 'Nova Tarefa',
+      descricao: payload.descricao || '',
+      data: payload.data || new Date().toISOString().split('T')[0],
+      hora: payload.hora || '09:00',
+      prioridade: payload.prioridade || 'media',
+      categoria: payload.categoria || 'Pessoal',
+      recorrente: payload.recorrente || false,
+      conclusoes: [],
+      tempo_gasto: {},
+    };
+    const { data, error } = await supabase.from('tarefas').insert(tarefaToInsert).select().single();
+    if (error) {
+      showError('IA não conseguiu criar a tarefa.');
+      throw error;
+    } else {
+      const newTarefaState = { ...data, tempoGasto: data.tempo_gasto || {}, timerInicio: null };
+      setTarefas(prev => [...prev, newTarefaState]);
+      showSuccess('Tarefa criada pela IA!');
+    }
+  };
+
+  const handleCreateNoteFromAI = async (payload: any) => {
+    if (!user) return;
+    const anotacaoToInsert = {
+      user_id: user.id,
+      titulo: payload.titulo || 'Nova Anotação',
+      conteudo: payload.conteudo || '',
+      categoria: payload.categoria || 'Geral',
+      data: new Date().toISOString(),
+      anexos: null,
+    };
+    const { data, error } = await supabase.from('anotacoes').insert(anotacaoToInsert).select().single();
+    if (error) {
+      showError('IA não conseguiu criar a anotação.');
+      throw error;
+    } else {
+      setAnotacoes(prev => [data, ...prev]);
+      showSuccess('Anotação criada pela IA!');
     }
   };
 
@@ -1061,6 +1107,13 @@ const Cronograma = () => {
           </Dialog>
         )}
       </div>
+      <AiAssistant
+        userProfile={profile}
+        tasks={tarefas}
+        notes={anotacoes}
+        onTaskCreate={handleCreateTaskFromAI}
+        onNoteCreate={handleCreateNoteFromAI}
+      />
     </div>
   );
 };
