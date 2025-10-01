@@ -657,7 +657,7 @@ const Cronograma = () => {
     <div className="min-h-screen bg-gray-50 p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         <header className="flex justify-between items-center mb-6 md:mb-8">
-          <h1 className="font-silkscreen text-4xl font-bold text-black">
+          <h1 className="text-4xl font-bold text-black">
             Conos Control
           </h1>
           <div className="flex items-center gap-4">

@@ -16,7 +16,7 @@ const Index = () => {
       <main className="flex flex-col items-center text-center w-full max-w-lg">
         {/* Header Section */}
         <header className="mb-8 opacity-0 animate-fade-in-slide-up" style={{ animationDelay: '0.1s' }}>
-          <h1 className="font-silkscreen text-5xl font-bold text-black">
+          <h1 className="text-5xl font-bold text-black">
             Conos Control
           </h1>
           <p className="mt-4 text-lg text-gray-600 max-w-md">
