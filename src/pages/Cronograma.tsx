@@ -79,11 +79,11 @@ const Cronograma = () => {
   const formatarSegundos = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; const p = (n: number) => n.toString().padStart(2, '0'); return h > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`; };
 
   if (!user) {
-    return (<div className="min-h-screen flex items-center justify-center bg-gray-50"><Loader2 className="w-12 h-12 text-blue-600 animate-spin" /></div>);
+    return (<div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="w-12 h-12 text-primary animate-spin" /></div>);
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-6">
+    <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-7xl mx-auto">
         <Header
           profile={profile}
@@ -105,7 +105,7 @@ const Cronograma = () => {
               <div className="flex items-center justify-center space-x-2 h-10">
                 {viewMode === 'day' && <Button variant="ghost" size="icon" onClick={handlePrevDay}><ChevronLeft className="w-5 h-5" /></Button>}
                 <div className="flex items-center space-x-2">
-                  <Calendar className="w-6 h-6 text-blue-600" />
+                  <Calendar className="w-6 h-6 text-primary" />
                   <span className="text-lg font-semibold">
                     {viewMode === 'all' && 'Todas as Tarefas'}
                     {viewMode === 'day' && singleDate.toLocaleDateString('pt-BR')}

@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="flex items-center justify-between mb-6 pb-4 border-b">
       <div className="flex items-center gap-4">
         <AnimatedLogo />
-        <h1 className="text-xl font-bold text-gray-800 hidden sm:block">Cronos Control</h1>
+        <h1 className="text-xl font-bold text-foreground hidden sm:block">Cronos Control</h1>
       </div>
       <div className="flex items-center gap-2">
         <ThemeToggle />

@@ -49,6 +49,13 @@
     --sidebar-border: 220 13% 91%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    --logo-c1-stop1: #eeeeee;
+    --logo-c1-stop2: #c9c9c9;
+    --logo-c1-stop3: #e9e9e9;
+    --logo-c1-stop4: #b0b0b0;
+    --logo-c2-stop1: #2c3e50;
+    --logo-c2-stop2: #1e272e;
   }
 
   .dark {
@@ -87,6 +94,13 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    --logo-c1-stop1: #4a4a4a;
+    --logo-c1-stop2: #3a3a3a;
+    --logo-c1-stop3: #4a4a4a;
+    --logo-c1-stop4: #2a2a2a;
+    --logo-c2-stop1: #e0e0e0;
+    --logo-c2-stop2: #ffffff;
   }
 }
 
