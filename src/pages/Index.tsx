@@ -1,4 +1,3 @@
-import { MadeWithDyad } from "@/components/made-with-dyad";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CalendarPlus, CheckSquare, LayoutGrid, Signal, Smartphone } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -13,7 +12,7 @@ const Index = () => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-900 p-4 relative">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-900 p-4">
       <main className="flex flex-col items-center text-center w-full max-w-lg">
         {/* Header Section */}
         <header className="mb-8">
@@ -48,9 +47,6 @@ const Index = () => {
           </Button>
         </Link>
       </main>
-      <div className="absolute bottom-0 w-full">
-        <MadeWithDyad />
-      </div>
     </div>
   );
 };
