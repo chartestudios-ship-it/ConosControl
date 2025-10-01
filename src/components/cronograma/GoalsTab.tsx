@@ -116,13 +116,24 @@ export const GoalsTab: React.FC = () => {
       return;
     }
 
+    if (!goal.created_at) {
+      showError("A data de criação da meta é inválida. Por favor, edite e salve a meta novamente para poder registrar o progresso.");
+      return;
+    }
+
     const startDate = new Date(goal.created_at);
     const targetDate = new Date(goal.target_date + 'T00:00:00');
     const totalDays = differenceInDays(targetDate, startDate) + 1;
+    
     const increment = totalDays > 0 ? 100 / totalDays : 100;
     
-    let newProgress = Math.min(goal.progress + increment, 100);
+    const currentProgress = goal.progress || 0;
+    let newProgress = Math.min(currentProgress + increment, 100);
     const isCompleted = newProgress >= 100;
+
+    if (isCompleted) {
+      newProgress = 100;
+    }
 
     const { error } = await supabase.from('goals').update({
       progress: newProgress,
