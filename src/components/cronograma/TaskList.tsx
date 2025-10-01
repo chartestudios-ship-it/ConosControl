@@ -64,8 +64,8 @@ export const TaskList: React.FC<TaskListProps> = ({
                         tempoExibido += Math.floor((Date.now() - tarefa.timerInicio) / 1000);
                       }
                       return (
-                        <div key={tarefa.id} className={`p-4 border rounded-lg flex items-start justify-between ${isConcluida(tarefa) ? 'bg-green-50 border-green-200' : 'bg-white'}`}>
-                          <div className="flex items-start gap-3 flex-1">
+                        <div key={tarefa.id} className={`p-4 border rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between ${isConcluida(tarefa) ? 'bg-green-50 border-green-200' : 'bg-white'}`}>
+                          <div className="flex items-start gap-3 flex-1 w-full">
                             <button onClick={() => onToggleConclusao(tarefa.id, data)} className={`p-1 rounded mt-1 ${isConcluida(tarefa) ? 'text-green-600 bg-green-100' : 'text-gray-400 hover:text-gray-600'}`}>
                               {isConcluida(tarefa) ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
                             </button>
@@ -85,7 +85,7 @@ export const TaskList: React.FC<TaskListProps> = ({
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center shrink-0 ml-2">
+                          <div className="flex items-center shrink-0 self-end sm:self-center mt-2 sm:mt-0">
                             <div className="text-sm text-gray-600 font-mono w-20 text-center">{formatarSegundos(tempoExibido)}</div>
                             <Button variant="ghost" size="sm" onClick={() => onTimerToggle(tarefa.id, data)} className={isTimerActive ? "text-yellow-600 hover:text-yellow-800" : "text-green-600 hover:text-green-800"}>
                               {isTimerActive ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}

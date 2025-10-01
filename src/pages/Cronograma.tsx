@@ -93,11 +93,11 @@ const Cronograma = () => {
 
         <Tabs defaultValue="cronograma" className="w-full">
           <TabsList className="grid w-full grid-cols-5 mb-6">
-            <TabsTrigger value="cronograma" className="flex items-center gap-2"><Calendar className="w-4 h-4" />Cronograma</TabsTrigger>
-            <TabsTrigger value="metas" className="flex items-center gap-2"><Target className="w-4 h-4" />Metas</TabsTrigger>
-            <TabsTrigger value="habitos" className="flex items-center gap-2"><Repeat className="w-4 h-4" />Hábitos</TabsTrigger>
-            <TabsTrigger value="anotacoes" className="flex items-center gap-2"><StickyNote className="w-4 h-4" />Anotações</TabsTrigger>
-            <TabsTrigger value="relatorios" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" />Relatórios</TabsTrigger>
+            <TabsTrigger value="cronograma" className="flex items-center gap-2"><Calendar className="w-4 h-4" /><span className="hidden md:inline">Cronograma</span></TabsTrigger>
+            <TabsTrigger value="metas" className="flex items-center gap-2"><Target className="w-4 h-4" /><span className="hidden md:inline">Metas</span></TabsTrigger>
+            <TabsTrigger value="habitos" className="flex items-center gap-2"><Repeat className="w-4 h-4" /><span className="hidden md:inline">Hábitos</span></TabsTrigger>
+            <TabsTrigger value="anotacoes" className="flex items-center gap-2"><StickyNote className="w-4 h-4" /><span className="hidden md:inline">Anotações</span></TabsTrigger>
+            <TabsTrigger value="relatorios" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" /><span className="hidden md:inline">Relatórios</span></TabsTrigger>
           </TabsList>
 
           <TabsContent value="cronograma">
