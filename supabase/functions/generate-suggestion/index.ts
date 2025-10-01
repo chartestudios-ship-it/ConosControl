@@ -36,7 +36,7 @@ serve(async (req) => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        "model": "x-ai/grok-4-fast:free",
+        "model": "google/gemma-7b-it:free",
         "messages": [
           {
             "role": "system",

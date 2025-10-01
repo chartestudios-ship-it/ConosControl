@@ -49,12 +49,11 @@ Analise o pedido do usuário e gere a resposta JSON apropriada. Seja concisa e d
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        "model": "x-ai/grok-4-fast:free",
+        "model": "google/gemma-7b-it:free",
         "messages": [
           { "role": "system", "content": systemPrompt },
           { "role": "user", "content": prompt }
-        ],
-        "response_format": { "type": "json_object" }
+        ]
       })
     });
 
@@ -64,10 +63,11 @@ Analise o pedido do usuário e gere a resposta JSON apropriada. Seja concisa e d
     }
 
     const data = await response.json();
-    // A API pode retornar o JSON dentro de uma string, então precisamos garantir que ele seja um objeto
     const content = data.choices[0].message.content;
-    const aiResponse = typeof content === 'string' ? JSON.parse(content) : content;
-
+    
+    // Limpa possíveis blocos de código markdown para garantir que o JSON seja válido
+    const cleanedContent = content.replace(/^```json\n/, '').replace(/\n```$/, '');
+    const aiResponse = JSON.parse(cleanedContent);
 
     return new Response(JSON.stringify(aiResponse), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -78,7 +78,7 @@ Analise o pedido do usuário e gere a resposta JSON apropriada. Seja concisa e d
       responseText: "Desculpe, ocorreu um erro interno. Não consigo processar sua solicitação agora.",
       action: null
     }), {
-      status: 200, // Retornar 200 para que o front-end possa exibir a mensagem de erro amigável
+      status: 200, // Retorna 200 para que o front-end possa exibir a mensagem de erro amigável
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
