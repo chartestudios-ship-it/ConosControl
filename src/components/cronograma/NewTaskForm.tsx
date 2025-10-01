@@ -85,10 +85,13 @@ export const NewTaskForm: React.FC<NewTaskFormProps> = ({
             </SelectContent>
           </Select>
         </div>
-        <Select value={novaTarefa.goal_id || ''} onValueChange={(v) => handleInputChange('goal_id', v || null)}>
+        <Select 
+          value={novaTarefa.goal_id || ''} 
+          onValueChange={(v) => handleInputChange('goal_id', v === 'none' ? null : v)}
+        >
           <SelectTrigger><SelectValue placeholder="Vincular a uma Meta (Opcional)" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Nenhuma</SelectItem>
+            <SelectItem value="none">Nenhuma</SelectItem>
             {goals.map(goal => <SelectItem key={goal.id} value={goal.id}>{goal.title}</SelectItem>)}
           </SelectContent>
         </Select>
