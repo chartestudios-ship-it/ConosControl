@@ -84,13 +84,6 @@ const Cronograma = () => {
     else showError('Erro ao sair. Tente novamente.');
   };
 
-  const handleCreateWorkspace = async (name: string) => {
-    const newWorkspaceId = await createWorkspace(name);
-    if (newWorkspaceId) {
-      navigate(`/workspace/${newWorkspaceId}/settings`);
-    }
-  };
-
   const handlePrevDay = () => setSingleDate(d => { const n = new Date(d); n.setDate(n.getDate() - 1); return n; });
   const handleNextDay = () => setSingleDate(d => { const n = new Date(d); n.setDate(n.getDate() + 1); return n; });
   const formatarSegundos = (s: number) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60; const p = (n: number) => n.toString().padStart(2, '0'); return h > 0 ? `${p(h)}:${p(m)}:${p(sec)}` : `${p(m)}:${p(sec)}`; };
@@ -229,7 +222,7 @@ const Cronograma = () => {
         <CreateWorkspaceDialog
           isOpen={isCreateWorkspaceOpen}
           onOpenChange={setIsCreateWorkspaceOpen}
-          onCreateWorkspace={handleCreateWorkspace}
+          onCreateWorkspace={createWorkspace}
         />
       </div>
       <AiAssistant

@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="flex items-center justify-between mb-6 pb-4 border-b">
       <div className="flex items-center gap-4">
-        <img src="/assets/logo.png" alt="Cronos Control Logo" className="h-10 w-10" />
+        <img src="/logo.png" alt="Cronos Control Logo" className="h-10 w-10" />
         <div className="flex items-center gap-2">
           <Select value={selectedWorkspace} onValueChange={onWorkspaceChange}>
             <SelectTrigger className="w-[180px]">
