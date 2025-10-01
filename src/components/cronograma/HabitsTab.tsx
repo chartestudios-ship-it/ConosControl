@@ -3,17 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Habit, HabitEntry } from './types';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Plus, Loader2, Edit, Trash2, ChevronLeft, ChevronRight, Check } from 'lucide-react';
+import { Plus, Loader2, Edit, Trash2, ChevronLeft, ChevronRight, Check, Calendar as CalendarIcon } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
 import { format, startOfWeek, endOfWeek, addDays, subDays, eachDayOfInterval, getDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 
 const weekDays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const dayMapping = [0, 1, 2, 3, 4, 5, 6]; // Sunday is 0
@@ -156,9 +158,22 @@ export const HabitsTab: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4">
           <Button variant="outline" size="icon" onClick={() => setCurrentDate(subDays(currentDate, 7))}><ChevronLeft /></Button>
-          <h2 className="text-xl font-bold text-center w-64">
-            {format(weekInterval.start, 'dd MMM', { locale: ptBR })} - {format(weekInterval.end, 'dd MMM, yyyy', { locale: ptBR })}
-          </h2>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-64 justify-center text-center font-semibold">
+                <CalendarIcon className="w-4 h-4 mr-2" />
+                {format(weekInterval.start, 'dd MMM', { locale: ptBR })} - {format(weekInterval.end, 'dd MMM, yyyy', { locale: ptBR })}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+              <CalendarComponent
+                mode="single"
+                selected={currentDate}
+                onSelect={(date) => date && setCurrentDate(date)}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
           <Button variant="outline" size="icon" onClick={() => setCurrentDate(addDays(currentDate, 7))}><ChevronRight /></Button>
         </div>
         <Button onClick={() => handleOpenDialog()}>
