@@ -153,15 +153,22 @@ export const GoalsTab: React.FC = () => {
     } else {
       showSuccess("Progresso registrado!");
       if (isCompleted) {
-        const { data, error: funcError } = await supabase.functions.invoke('generate-motivation', {
-          body: { goalTitle: goal.title },
-        });
-        if (funcError) {
-          setCongratsData({ title: goal.title, phrase: "Seu esforço te levou à vitória. Parabéns!" });
-        } else {
-          setCongratsData({ title: goal.title, phrase: data.phrase });
-        }
+        // Show dialog immediately with a placeholder
+        setCongratsData({ title: goal.title, phrase: "Gerando uma mensagem especial..." });
         setIsCongratsOpen(true);
+
+        // Asynchronously fetch the motivational phrase
+        supabase.functions.invoke('generate-motivation', {
+          body: { goalTitle: goal.title },
+        }).then(({ data, error: funcError }) => {
+          if (funcError) {
+            // If there's an error, set a default fallback phrase
+            setCongratsData({ title: goal.title, phrase: "Seu esforço te levou à vitória. Parabéns!" });
+          } else {
+            // On success, update the dialog with the AI-generated phrase
+            setCongratsData({ title: goal.title, phrase: data.phrase });
+          }
+        });
       }
       fetchGoals();
     }
