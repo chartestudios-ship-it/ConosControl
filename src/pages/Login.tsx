@@ -3,6 +3,7 @@ import { ThemeSupa } from '@supabase/auth-ui-shared';
 import { supabase } from '@/integrations/supabase/client';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { AnimatedLogo } from '@/components/AnimatedLogo';
 
 const Login = () => {
   const { session } = useAuth();
@@ -14,9 +15,14 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
       <div className="w-full max-w-md">
-        <h1 className="text-5xl font-bold text-black text-center mb-6">
-          Cronos Control
-        </h1>
+        <div className="flex flex-col items-center mb-6">
+          <div className="[&_.main-logo-svg]:w-24 [&_.main-logo-svg]:h-24 mb-2">
+            <AnimatedLogo />
+          </div>
+          <h1 className="text-5xl font-bold text-black text-center">
+            Cronos Control
+          </h1>
+        </div>
         <div className="bg-white p-8 rounded-xl shadow-md border">
           <Auth
             supabaseClient={supabase}

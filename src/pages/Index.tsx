@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, CalendarPlus, CheckSquare, LayoutGrid, Signal, Smartphone } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AnimatedLogo } from "@/components/AnimatedLogo";
 
 const Index = () => {
   const features = [
@@ -16,6 +17,11 @@ const Index = () => {
       <main className="flex flex-col items-center text-center w-full max-w-lg">
         {/* Header Section */}
         <header className="mb-8 opacity-0 animate-fade-in-slide-up" style={{ animationDelay: '0.1s' }}>
+          <div className="flex flex-col items-center mb-4">
+            <div className="[&_.main-logo-svg]:w-24 [&_.main-logo-svg]:h-24">
+              <AnimatedLogo />
+            </div>
+          </div>
           <h1 className="text-5xl font-bold text-black">
             Cronos Control
           </h1>
