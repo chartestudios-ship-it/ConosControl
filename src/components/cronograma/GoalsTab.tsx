@@ -265,9 +265,8 @@ export const GoalsTab: React.FC = () => {
                     </Button>
                   </CardContent>
                 </Card>
-              </Card>
-            );
-          })}
+              );
+            })}
           </div>
         )}
       </div>
