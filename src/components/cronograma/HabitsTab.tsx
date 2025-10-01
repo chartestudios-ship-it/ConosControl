@@ -160,7 +160,7 @@ export const HabitsTab: React.FC = () => {
           <Button variant="outline" size="icon" onClick={() => setCurrentDate(subDays(currentDate, 7))}><ChevronLeft /></Button>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="w-full sm:w-64 justify-center text-center font-semibold">
+              <Button variant="outline" className="flex-1 sm:flex-none sm:w-64 justify-center text-center font-semibold">
                 <CalendarIcon className="w-4 h-4 mr-2" />
                 <span className="truncate">
                   {format(weekInterval.start, 'dd MMM', { locale: ptBR })} - {format(weekInterval.end, 'dd MMM, yyyy', { locale: ptBR })}
