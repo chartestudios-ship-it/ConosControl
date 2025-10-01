@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
 import { DateRange } from 'react-day-picker';
-import { Calendar, ChevronLeft, ChevronRight, Loader2, BarChart3, StickyNote, Target } from 'lucide-react';
+import { Calendar, ChevronLeft, ChevronRight, Loader2, BarChart3, StickyNote, Target, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { showSuccess, showError } from '@/utils/toast';
@@ -555,9 +555,10 @@ const Cronograma = () => {
         />
 
         <Tabs defaultValue="cronograma" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsList className="grid w-full grid-cols-5 mb-6">
             <TabsTrigger value="cronograma" className="flex items-center gap-2"><Calendar className="w-4 h-4" />Cronograma</TabsTrigger>
             <TabsTrigger value="metas" className="flex items-center gap-2"><Target className="w-4 h-4" />Metas</TabsTrigger>
+            <TabsTrigger value="habitos" className="flex items-center gap-2"><Repeat className="w-4 h-4" />Hábitos</TabsTrigger>
             <TabsTrigger value="anotacoes" className="flex items-center gap-2"><StickyNote className="w-4 h-4" />Anotações</TabsTrigger>
             <TabsTrigger value="relatorios" className="flex items-center gap-2"><BarChart3 className="w-4 h-4" />Relatórios</TabsTrigger>
           </TabsList>
@@ -617,6 +618,10 @@ const Cronograma = () => {
 
           <TabsContent value="metas">
             <GoalsTab selectedWorkspace={selectedWorkspace} />
+          </TabsContent>
+
+          <TabsContent value="habitos">
+            {/* Placeholder for the Habits module */}
           </TabsContent>
 
           <TabsContent value="anotacoes">

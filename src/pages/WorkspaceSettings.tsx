@@ -1,6 +1,6 @@
 "use client";
 
-import React, a from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -83,7 +83,7 @@ const WorkspaceSettings = () => {
       const formattedMembers = data.map(m => ({
         id: m.user_id,
         role: m.role,
-        profiles: m.profiles
+        profiles: Array.isArray(m.profiles) ? m.profiles[0] || null : m.profiles,
       })) as Member[];
       setMembers(formattedMembers);
     }
