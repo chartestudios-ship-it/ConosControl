@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Plus, Target, Loader2, Edit, Trash2, CheckCircle, Calendar as CalendarIcon, Check } from 'lucide-react';
+import { Plus, Target, Loader2, Edit, Trash2, CheckCircle, Calendar as CalendarIcon, Check, Trophy, Award, Medal, Star } from 'lucide-react';
 import { showError, showSuccess } from '@/utils/toast';
 import { format, differenceInDays, startOfDay } from 'date-fns';
 import { CongratsDialog } from './CongratsDialog';
@@ -24,6 +24,13 @@ interface Goal {
   last_progress_date: string | null;
   created_at: string;
 }
+
+const trophies = [
+  { Icon: Trophy, color: 'text-yellow-500' },
+  { Icon: Award, color: 'text-indigo-500' },
+  { Icon: Medal, color: 'text-green-500' },
+  { Icon: Star, color: 'text-orange-500' },
+];
 
 export const GoalsTab: React.FC = () => {
   const { user } = useAuth();
@@ -165,6 +172,8 @@ export const GoalsTab: React.FC = () => {
   }
 
   const todayStr = format(startOfDay(new Date()), 'yyyy-MM-dd');
+  const inProgressGoals = goals.filter(g => g.status === 'in_progress');
+  const completedGoals = goals.filter(g => g.status === 'completed');
 
   return (
     <div>
@@ -179,57 +188,89 @@ export const GoalsTab: React.FC = () => {
         </Button>
       </div>
 
-      {goals.length === 0 ? (
+      {inProgressGoals.length === 0 ? (
         <div className="text-center py-16 text-gray-500 border-2 border-dashed rounded-lg">
           <Target className="w-12 h-12 mx-auto mb-4 text-gray-300" />
-          <h3 className="text-lg font-semibold">Nenhuma meta encontrada</h3>
+          <h3 className="text-lg font-semibold">Nenhuma meta em andamento</h3>
           <p className="text-sm">Crie sua primeira meta e defina uma data alvo para começar.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {goals.map(goal => {
-            const hasProgressedToday = goal.last_progress_date === todayStr;
-            const isCompleted = goal.status === 'completed';
-            return (
-              <Card key={goal.id} className={`flex flex-col ${isCompleted ? 'bg-gray-50' : ''}`}>
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <CardTitle className={`text-lg ${isCompleted ? 'text-gray-500 line-through' : ''}`}>{goal.title}</CardTitle>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenDialog(goal)}><Edit className="w-4 h-4" /></Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700" onClick={() => handleDeleteGoal(goal.id)}><Trash2 className="w-4 h-4" /></Button>
-                    </div>
+          {inProgressGoals.map(goal => (
+            <Card key={goal.id} className="flex flex-col">
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <CardTitle className="text-lg">{goal.title}</CardTitle>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleOpenDialog(goal)}><Edit className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:text-red-700" onClick={() => handleDeleteGoal(goal.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>
-                  <CardDescription className="flex items-center gap-1 text-xs">
-                    <CalendarIcon className="w-3 h-3" />
-                    Prazo: {goal.target_date ? format(new Date(goal.target_date + 'T00:00:00'), 'dd/MM/yyyy') : 'Não definido'}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  {goal.description && <p className="text-sm text-gray-600 mb-4">{goal.description}</p>}
-                  <div>
-                    <div className="flex justify-between items-center mb-1">
-                      <span className="text-xs font-medium text-gray-700">Progresso</span>
-                      <span className="text-xs font-semibold">{Math.floor(goal.progress)}%</span>
-                    </div>
-                    <Progress value={goal.progress} />
+                </div>
+                <CardDescription className="flex items-center gap-1 text-xs">
+                  <CalendarIcon className="w-3 h-3" />
+                  Prazo: {goal.target_date ? format(new Date(goal.target_date + 'T00:00:00'), 'dd/MM/yyyy') : 'Não definido'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex-grow">
+                {goal.description && <p className="text-sm text-gray-600 mb-4">{goal.description}</p>}
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-xs font-medium text-gray-700">Progresso</span>
+                    <span className="text-xs font-semibold">{Math.floor(goal.progress)}%</span>
                   </div>
-                </CardContent>
-                <CardFooter>
-                  <Button 
-                    className="w-full"
-                    onClick={() => handleRegisterProgress(goal)}
-                    disabled={hasProgressedToday || isCompleted}
-                  >
-                    {isCompleted ? <CheckCircle className="w-4 h-4 mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-                    {isCompleted ? 'Meta Concluída!' : (hasProgressedToday ? 'Progresso Registrado Hoje' : 'Registrar Progresso de Hoje')}
-                  </Button>
-                </CardFooter>
+                  <Progress value={goal.progress} />
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button 
+                  className="w-full"
+                  onClick={() => handleRegisterProgress(goal)}
+                  disabled={goal.last_progress_date === todayStr}
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  {goal.last_progress_date === todayStr ? 'Progresso Registrado Hoje' : 'Registrar Progresso de Hoje'}
+                </Button>
+              </CardFooter>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-12 pt-8 border-t">
+        <h3 className="text-2xl font-bold mb-6">Histórico de Conquistas</h3>
+        {completedGoals.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">
+            <Trophy className="w-10 h-10 mx-auto mb-3 text-gray-300" />
+            <p>Nenhuma meta concluída ainda.</p>
+            <p className="text-sm">Continue progredindo para encher sua galeria de troféus!</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {completedGoals.map((goal, index) => {
+              const { Icon, color } = trophies[index % trophies.length];
+              return (
+                <Card key={goal.id} className="bg-gray-50">
+                  <CardContent className="flex items-center justify-between p-4">
+                    <div className="flex items-center gap-4">
+                      <Icon className={`w-8 h-8 ${color}`} />
+                      <div>
+                        <p className="font-semibold text-gray-700 line-through">{goal.title}</p>
+                        <p className="text-sm text-gray-500">
+                          Concluída em: {goal.target_date ? format(new Date(goal.target_date + 'T00:00:00'), 'dd/MM/yyyy') : 'Data não definida'}
+                        </p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-700" onClick={() => handleDeleteGoal(goal.id)}>
+                      <Trash2 className="w-5 h-5" />
+                    </Button>
+                  </CardContent>
+                </Card>
               </Card>
             );
           })}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {editingGoal && (
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
